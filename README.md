@@ -209,6 +209,13 @@ This project is licensed under either [MIT](https://github.com/rugix/rugix-admin
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this project by you, as defined in the Apache 2.0 license, shall be dual licensed as above, without any additional terms or conditions.
 
+The licenses do not cover the Rugix logo files
+`frontend/src/assets/rugix-logo.svg` and `frontend/public/favicon.svg`. You may
+redistribute them as part of Rugix Admin. Rugix and the Rugix logo are
+trademarks of Silitics GmbH, and the licenses do not grant rights to use them.
+See the [Rugix Trademark Policy](https://rugix.org/legal/trademark-policy),
+which also covers modified versions.
+
 ---
 
 Made with ❤️ for OSS by [Silitics](https://www.silitics.com)
