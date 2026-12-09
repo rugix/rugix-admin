@@ -124,8 +124,6 @@ record SystemInstallOptions {
     root_cert?: string,
     /// Whether to permit an unsigned bundle.
     insecure_skip_bundle_verification?: bool,
-    /// Whether to permit payloads without a block index.
-    insecure_allow_missing_block_index?: bool,
     /// Whether to bypass component compatibility checks.
     skip_compatibility_check?: bool,
     /// Reboot behavior after installation.
@@ -152,8 +150,6 @@ record AppInstallOptions {
     root_cert?: string,
     /// Whether to permit an unsigned bundle.
     insecure_skip_bundle_verification?: bool,
-    /// Whether to permit payloads without a block index.
-    insecure_allow_missing_block_index?: bool,
     /// Whether to bypass component compatibility checks.
     skip_compatibility_check?: bool,
     /// Maximum number of retries for transient HTTP errors.

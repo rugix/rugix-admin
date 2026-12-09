@@ -371,7 +371,6 @@ def test_secure_daemon_hides_warning_and_insecure_install_options(
     expect(page.get_by_label("Root certificate")).to_have_count(0)
     expect(page.get_by_label("Bundle hash")).to_have_count(0)
     expect(page.get_by_label("Skip bundle verification")).to_have_count(0)
-    expect(page.get_by_label("Allow missing block index")).to_have_count(0)
     expect(page.get_by_label("Skip compatibility check")).to_have_count(0)
 
     page.keyboard.press("Escape")
@@ -497,7 +496,6 @@ def test_uploads_system_update_through_browser_and_fake_rugix_ctrl(
     page.get_by_label("Root certificate").fill("/etc/rugix/system-root.pem")
     page.get_by_label("After installation").select_option("yes")
     page.get_by_label("Skip bundle verification").check()
-    page.get_by_label("Allow missing block index").check()
     page.get_by_label("Skip compatibility check", exact=True).check()
     page.get_by_label("Boot group", exact=True).fill("b")
     page.get_by_label("Keep target overlay").check()
@@ -514,7 +512,6 @@ def test_uploads_system_update_through_browser_and_fake_rugix_ctrl(
         "update",
         "install",
         "--insecure-skip-bundle-verification",
-        "--insecure-allow-missing-block-index",
         "--skip-compatibility-check",
         "--root-cert",
         "/etc/rugix/system-root.pem",
@@ -550,7 +547,6 @@ def test_installs_system_update_from_url_through_browser_and_fake_rugix_ctrl(
     page.get_by_label("Root certificate").fill("/etc/rugix/system-root.pem")
     page.get_by_label("After installation").select_option("deferred")
     page.get_by_label("Skip bundle verification").check()
-    page.get_by_label("Allow missing block index").check()
     page.get_by_label("Skip compatibility check", exact=True).check()
     page.get_by_label("Disable range requests").check()
     page.get_by_label("Maximum retries").fill("7")
@@ -571,7 +567,6 @@ def test_installs_system_update_from_url_through_browser_and_fake_rugix_ctrl(
         "update",
         "install",
         "--insecure-skip-bundle-verification",
-        "--insecure-allow-missing-block-index",
         "--skip-compatibility-check",
         "--root-cert",
         "/etc/rugix/system-root.pem",
@@ -615,7 +610,6 @@ def test_failed_app_upload_returns_job_instead_of_network_error(
     page.get_by_label("Bundle hash").fill("app-hash")
     page.get_by_label("Root certificate").fill("/etc/rugix/app-root.pem")
     expect(page.get_by_label("Skip bundle verification")).to_be_checked()
-    page.get_by_label("Allow missing block index").check()
 
     page.get_by_role("button", name="Install", exact=True).click()
 
@@ -634,7 +628,6 @@ def test_failed_app_upload_returns_job_instead_of_network_error(
         "apps",
         "install",
         "--insecure-skip-bundle-verification",
-        "--insecure-allow-missing-block-index",
         "--root-cert",
         "/etc/rugix/app-root.pem",
         "--bundle-hash",
