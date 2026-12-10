@@ -10,6 +10,9 @@
   concurrent operations, JSON request sizes, and job output line lengths.
 - On new standalone installations, enable system commit and reboot by default.
   Set `RUGIX_DAEMON_FEATURES` to select the daemon features to enable.
+- Remove the "Allow missing block index" install option and the
+  `insecureAllowMissingBlockIndex` install parameter, which Rugix Ctrl no longer
+  supports. Rugix Ctrl refuses payloads without a block index.
 
 ## 0.6.0 - 2026-11-02
 

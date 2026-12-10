@@ -17,7 +17,6 @@ pub(crate) fn system_update_args(
         query.bundle_hash.as_deref(),
         query.root_cert.as_deref(),
         query.insecure_skip_bundle_verification,
-        query.insecure_allow_missing_block_index,
         query.skip_compatibility_check,
     )?;
     if let Some(reboot) = query.reboot {
@@ -58,7 +57,6 @@ pub(crate) fn app_install_args(
         query.bundle_hash.as_deref(),
         query.root_cert.as_deref(),
         query.insecure_skip_bundle_verification,
-        query.insecure_allow_missing_block_index,
         query.skip_compatibility_check,
     )?;
     apply_http_options(
@@ -133,14 +131,10 @@ fn apply_install_options(
     bundle_hash: Option<&str>,
     root_cert: Option<&str>,
     insecure_skip_bundle_verification: Option<bool>,
-    insecure_allow_missing_block_index: Option<bool>,
     skip_compatibility_check: Option<bool>,
 ) -> ApiResult<()> {
     if insecure_skip_bundle_verification.unwrap_or(false) {
         args.push("--insecure-skip-bundle-verification".to_owned());
-    }
-    if insecure_allow_missing_block_index.unwrap_or(false) {
-        args.push("--insecure-allow-missing-block-index".to_owned());
     }
     apply_compatibility_override(args, skip_compatibility_check);
     if let Some(root_cert) = root_cert {
@@ -238,7 +232,6 @@ mod tests {
             Some("/etc/rugix/root.pem"),
             Some(true),
             Some(true),
-            Some(true),
         )
         .unwrap();
 
@@ -246,7 +239,6 @@ mod tests {
             args,
             [
                 "--insecure-skip-bundle-verification",
-                "--insecure-allow-missing-block-index",
                 "--skip-compatibility-check",
                 "--root-cert",
                 "/etc/rugix/root.pem",

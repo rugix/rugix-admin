@@ -14,7 +14,6 @@ type InstallOptionValues = {
   bundleHash: string;
   rootCert: string;
   skipVerification: boolean;
-  allowMissingIndex: boolean;
   skipCompatibilityCheck: boolean;
   reboot: api.SystemInstallOptions["reboot"];
   bootGroup: string;
@@ -40,7 +39,6 @@ export function useInstallOptions({
     bundleHash: "",
     rootCert: "",
     skipVerification: dangerouslyInsecure,
-    allowMissingIndex: false,
     skipCompatibilityCheck: false,
     reboot: system && systemRebootEnabled ? "yes" : undefined,
     bootGroup: "",
@@ -76,9 +74,6 @@ export function useInstallOptions({
     rootCert: dangerouslyInsecure ? nonEmpty(values.rootCert) : undefined,
     insecureSkipBundleVerification: dangerouslyInsecure
       ? values.skipVerification
-      : undefined,
-    insecureAllowMissingBlockIndex: dangerouslyInsecure
-      ? values.allowMissingIndex
       : undefined,
     skipCompatibilityCheck: dangerouslyInsecure
       ? values.skipCompatibilityCheck
@@ -148,16 +143,11 @@ export function InstallAdvancedOptions({
                 onChange={(value) => update("rootCert", value)}
               />
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2">
               <CheckOption
                 label="Skip bundle verification"
                 checked={values.skipVerification}
                 onChange={(value) => update("skipVerification", value)}
-              />
-              <CheckOption
-                label="Allow missing block index"
-                checked={values.allowMissingIndex}
-                onChange={(value) => update("allowMissingIndex", value)}
               />
               <CheckOption
                 label="Skip compatibility check"

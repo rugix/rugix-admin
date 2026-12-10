@@ -11,9 +11,6 @@ export function installQuery(
     insecureSkipBundleVerification: options.insecureSkipBundleVerification
       ? "true"
       : undefined,
-    insecureAllowMissingBlockIndex: options.insecureAllowMissingBlockIndex
-      ? "true"
-      : undefined,
     skipCompatibilityCheck: options.skipCompatibilityCheck ? "true" : undefined,
     reboot: systemOptions?.reboot,
     bootGroup: systemOptions?.bootGroup,
