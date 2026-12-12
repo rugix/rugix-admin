@@ -31,7 +31,7 @@ rustPlatform.buildRustPackage {
     src = "${source}/frontend";
     pnpm = pnpm_11;
     fetcherVersion = 3;
-    hash = "sha256-jvwoovvyThxfiRm+VtKAZ6PTyZKVnNbiurzky7tSGeM=";
+    hash = "sha256-mt/265N922qwbAar/Y08JSXjiInumoF/TIfjJgmEDJ4=";
   };
 
   nativeBuildInputs = [
@@ -53,6 +53,8 @@ rustPlatform.buildRustPackage {
     license = with lib.licenses; [
       asl20
       mit
+      # Embedded Inter and JetBrains Mono fonts.
+      ofl
     ];
     mainProgram = "rugix-admin";
     platforms = lib.platforms.linux;

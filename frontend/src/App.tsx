@@ -16,7 +16,7 @@ import { useJobTracking } from "./features/jobs/useJobTracking";
 import { InsecureDaemonWarning } from "./features/shell/InsecureDaemonWarning";
 import { TopNav } from "./features/shell/TopNav";
 import { subscribeServerEvents } from "./features/shell/api";
-import { adminInfoQuery, daemonInfoQuery } from "./features/shell/queries";
+import { daemonInfoQuery } from "./features/shell/queries";
 import { useTabRouter } from "./features/shell/tabRouter";
 import { initialTheme, storeTheme } from "./features/shell/theme";
 import type { Theme } from "./features/shell/types";
@@ -28,6 +28,7 @@ import {
 } from "./features/system/api";
 import { systemInfoQuery } from "./features/system/queries";
 import type { api } from "./generated";
+import { classes } from "./shared/lib/classes";
 import { ErrorBanner } from "./shared/components/ErrorBanner";
 import { errorMessage } from "./shared/lib/errors";
 
@@ -39,18 +40,17 @@ export function App() {
   const [dismissedAppInfoError, setDismissedAppInfoError] = useState(0);
   const [serverEventError, setServerEventError] = useState<string>();
   const [operationError, setOperationError] = useState<string>();
+  const [dismissedJobId, setDismissedJobId] = useState<string>();
   const [manuallyRefreshing, setManuallyRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => initialTheme());
 
-  const adminInfoResult = useQuery(adminInfoQuery);
   const daemonResult = useQuery(daemonInfoQuery);
   const systemResult = useQuery(systemInfoQuery);
   const componentsResult = useQuery(componentsQuery);
   const appsResult = useQuery(appsQuery);
   const appInfoResult = useQuery(appQuery(selectedApp));
   const jobsResult = useQuery(jobsQuery);
-  const adminInfo = adminInfoResult.data;
   const daemonInfo = daemonResult.data;
   const system = systemResult.data;
   const components = componentsResult.data;
@@ -73,7 +73,6 @@ export function App() {
   } = useJobTracking(jobsList, setOperationError);
 
   const resourceFailures = [
-    ["Rugix Admin information", adminInfoResult.error, adminInfoResult.errorUpdatedAt],
     ["daemon policy", daemonResult.error, daemonResult.errorUpdatedAt],
     ["system information", systemResult.error, systemResult.errorUpdatedAt],
     [
@@ -238,10 +237,15 @@ export function App() {
     }
   }
 
+  const showLatestJob =
+    latestJobId !== undefined &&
+    tab !== "jobs" &&
+    latestJobId !== dismissedJobId;
+
   return (
-    <div className="mesh-gradient min-h-screen bg-elevation-0 text-foreground">
+    <div className="min-h-screen bg-canvas text-foreground">
+      {daemonInfo?.dangerouslyInsecure && <InsecureDaemonWarning />}
       <TopNav
-        adminVersion={adminInfo?.version}
         tab={tab}
         theme={theme}
         pendingJobs={pendingJobs}
@@ -254,12 +258,13 @@ export function App() {
       />
 
       <main
-        className="mx-auto max-w-[1520px] space-y-5 px-4 py-5 sm:px-6 lg:px-8"
+        className={classes(
+          "mx-auto max-w-[1280px] space-y-4 px-4 pt-6 sm:px-6 sm:pt-8",
+          showLatestJob ? "pb-48" : "pb-16",
+        )}
         aria-label={pageLabel}
         aria-busy={manuallyRefreshing || submitting}
       >
-        {tab === "jobs" && <h1 className="sr-only">{pageLabel}</h1>}
-        {daemonInfo?.dangerouslyInsecure && <InsecureDaemonWarning />}
         {resourceError && resourceErrorVersion !== dismissedResourceError && (
           <ErrorBanner
             message={resourceError}
@@ -288,18 +293,6 @@ export function App() {
               }
             />
           )}
-        {latestJobId && (
-          <ActiveOperation
-            jobId={latestJobId}
-            job={latestJob}
-            log={latestLog}
-            onOpen={() => {
-              navigateToTab("jobs");
-              openJob(latestJobId);
-            }}
-          />
-        )}
-
         {tab === "system" && (
           <SystemPage
             system={system}
@@ -352,6 +345,20 @@ export function App() {
           />
         )}
       </main>
+      {showLatestJob && (
+        <div className="fixed inset-x-4 bottom-4 z-30 sm:left-auto sm:right-6 sm:w-[380px]">
+          <ActiveOperation
+            jobId={latestJobId}
+            job={latestJob}
+            log={latestLog}
+            onOpen={() => {
+              navigateToTab("jobs");
+              openJob(latestJobId);
+            }}
+            onDismiss={() => setDismissedJobId(latestJobId)}
+          />
+        </div>
+      )}
     </div>
   );
 }

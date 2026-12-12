@@ -1,11 +1,10 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { api } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
+import { Button } from "../../shared/components/Button";
 import { ModalDialog } from "../../shared/components/ModalDialog";
+import { PageHeader } from "../../shared/components/PageHeader";
 import { Surface } from "../../shared/components/Surface";
-import { classes } from "../../shared/lib/classes";
-import { buttonClass, primaryButtonClass } from "../../shared/styles";
 import { UploadPanel } from "../install/UploadPanel";
 import { AppActionDialog, type AppApprovalAction } from "./AppActionDialog";
 import { AppDetails } from "./AppDetails";
@@ -61,10 +60,6 @@ export function AppsPage({
   const [appToGarbageCollect, setAppToGarbageCollect] = useState<string>();
   const [pendingAppAction, setPendingAppAction] = useState<PendingAppAction>();
 
-  function selectApp(app?: string) {
-    onSelect(app);
-  }
-
   function approveAppAction(skipCompatibilityCheck: boolean) {
     if (!pendingAppAction) return;
     const options: api.AppActionOptions = {
@@ -76,46 +71,39 @@ export function AppsPage({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex min-h-9 items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate font-display text-2xl font-semibold text-foreground">
-            Installed Apps
-          </h1>
-          {apps && (
-            <Badge
-              color="bg-elevation-2 text-foreground-muted ring-divider"
-              className="hidden font-mono tabular-nums sm:inline-flex"
-            >
+    <div className="space-y-6">
+      <PageHeader
+        title="Apps"
+        meta={
+          apps && (
+            <span className="tabular-nums">
               {appSummaries.length} installed
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {appLifecycleEnabled && appSummaries.length > 0 && (
-            <button
-              className={buttonClass}
-              aria-label="Garbage collect apps"
-              title="Garbage collect apps"
+            </span>
+          )
+        }
+        actions={
+          <>
+            {appLifecycleEnabled && appSummaries.length > 0 && (
+              <Button
+                aria-label="Garbage collect apps"
+                disabled={busy}
+                onClick={() => setAllAppsGarbageCollectDialogOpen(true)}
+              >
+                Garbage collect
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              aria-label="Install app"
               disabled={busy}
-              onClick={() => setAllAppsGarbageCollectDialogOpen(true)}
+              onClick={() => setInstallDialogOpen(true)}
             >
-              <span className="sm:hidden">GC</span>
-              <span className="hidden sm:inline">Garbage collect</span>
-            </button>
-          )}
-          <button
-            className={classes(primaryButtonClass, "max-sm:size-9 max-sm:px-0")}
-            aria-label="Install app"
-            title="Install app"
-            disabled={busy}
-            onClick={() => setInstallDialogOpen(true)}
-          >
-            <Plus size={16} />
-            <span className="hidden sm:inline">Install app</span>
-          </button>
-        </div>
-      </div>
+              <Plus aria-hidden="true" size={15} />
+              Install app
+            </Button>
+          </>
+        }
+      />
 
       <Surface bodyClassName="p-0">
         <AppInventory
@@ -125,7 +113,7 @@ export function AppsPage({
           selected={selected?.name}
           lifecycleEnabled={appLifecycleEnabled}
           busy={busy}
-          onSelect={selectApp}
+          onSelect={onSelect}
           onWorkloadAction={(app, action) => onAction(app, action)}
           onApprovalAction={(app, action) =>
             setPendingAppAction({ app, action })
@@ -156,12 +144,14 @@ export function AppsPage({
       {installDialogOpen && (
         <ModalDialog
           title="Install app"
+          description="Upload an app bundle or install one from a URL."
           onClose={() => setInstallDialogOpen(false)}
         >
           <UploadPanel
-            fileLabel="App bundle"
+            urlLabel="Bundle URL"
             allowUrl
             dangerouslyInsecure={dangerouslyInsecure}
+            onCancel={() => setInstallDialogOpen(false)}
             onStarted={() => setInstallDialogOpen(false)}
             onUpload={onUpload}
             onUrlInstall={onUrlInstall}

@@ -1,8 +1,7 @@
 import type { api } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { ModalDialog } from "../../shared/components/ModalDialog";
-import { CodeText, sourceColor, sourceKindLabel } from "./presentation";
+import { Tag } from "../../shared/components/Tag";
 
 export function ScannedRootsDialog({
   roots,
@@ -12,46 +11,39 @@ export function ScannedRootsDialog({
   onClose: () => void;
 }) {
   return (
-    <ModalDialog title="Scanned roots" className="max-w-3xl" onClose={onClose}>
+    <ModalDialog
+      title="Scanned roots"
+      description="Directories in which Rugix Ctrl looks for component declarations."
+      className="max-w-2xl"
+      onClose={onClose}
+    >
       <div className="overflow-hidden rounded-lg border border-divider">
-        <RootList roots={roots} />
+        {roots.length === 0 ? (
+          <EmptyState title="No component roots were scanned" />
+        ) : (
+          <ul className="divide-y divide-divider">
+            {roots.map((root) => (
+              <li
+                key={`${root.kind}:${root.path}`}
+                className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5"
+              >
+                <span className="min-w-0 flex-1 break-all font-mono text-xs text-foreground">
+                  {root.path}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  {root.app && <Tag>{root.app}</Tag>}
+                  {root.generation !== undefined && (
+                    <Tag className="tabular-nums">
+                      #{String(root.generation)}
+                    </Tag>
+                  )}
+                  <Tag>{root.kind}</Tag>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </ModalDialog>
-  );
-}
-
-function RootList({ roots }: { roots: api.ComponentRoot[] }) {
-  if (roots.length === 0) {
-    return <EmptyState label="No component roots were scanned." />;
-  }
-
-  return (
-    <div className="divide-y divide-divider">
-      {roots.map((root) => (
-        <div key={`${root.kind}:${root.path}`} className="space-y-2 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge color={sourceColor(root.kind)}>
-              {sourceKindLabel(root.kind)}
-            </Badge>
-            {root.app && (
-              <Badge
-                color="bg-elevation-2 text-foreground-muted ring-divider"
-                className="font-mono"
-              >
-                {root.app}
-              </Badge>
-            )}
-            {root.generation !== undefined && (
-              <Badge color="bg-elevation-2 text-foreground-muted ring-divider">
-                generation <CodeText>{String(root.generation)}</CodeText>
-              </Badge>
-            )}
-          </div>
-          <div className="break-all font-mono text-xs text-foreground-muted">
-            {root.path}
-          </div>
-        </div>
-      ))}
-    </div>
   );
 }

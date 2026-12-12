@@ -1,6 +1,6 @@
+import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { api } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
 import { Surface } from "../../shared/components/Surface";
 import { CodeText, sourceKindLabel } from "./presentation";
 
@@ -14,45 +14,30 @@ export function CompatibilityProblems({
   return (
     <Surface
       title="Compatibility problems"
-      action={
-        <Badge color="bg-danger-surface text-danger ring-danger/30">
-          {problems.length}
-        </Badge>
-      }
+      meta={problems.length}
       bodyClassName="p-0"
     >
-      <div className="divide-y divide-divider">
+      <ul className="divide-y divide-divider">
         {problems.map((problem, index) => (
-          <div key={index} className="space-y-2 px-4 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge color="bg-danger-surface text-danger ring-danger/30">
-                {problemLabel(problem.kind)}
-              </Badge>
-              <span className="min-w-0 break-words text-sm font-medium">
+          <li key={index} className="flex gap-3 px-4 py-3">
+            <CircleAlert
+              aria-hidden="true"
+              size={16}
+              className="mt-0.5 shrink-0 text-danger"
+            />
+            <div className="min-w-0">
+              <div className="break-words text-sm font-medium">
                 {problemTitle(problem)}
-              </span>
+              </div>
+              <div className="mt-0.5 break-words text-sm text-foreground-muted">
+                {problemDescription(problem)}
+              </div>
             </div>
-            <div className="break-words text-sm text-foreground-muted">
-              {problemDescription(problem)}
-            </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </Surface>
   );
-}
-
-function problemLabel(kind: api.ComponentProblem["kind"]) {
-  switch (kind) {
-    case "DuplicateComponent":
-      return "duplicate";
-    case "DuplicateClaim":
-      return "claim";
-    case "UnsatisfiedRequirement":
-      return "missing";
-    case "Conflict":
-      return "conflict";
-  }
 }
 
 function problemTitle(problem: api.ComponentProblem) {
@@ -60,27 +45,27 @@ function problemTitle(problem: api.ComponentProblem) {
     case "DuplicateComponent":
       return (
         <>
-          Duplicate component <CodeText>{problem.id}</CodeText>
+          Duplicate component <CodeText plain>{problem.id}</CodeText>
         </>
       );
     case "DuplicateClaim":
       return (
         <>
-          Duplicate claim <CodeText>{problem.id}</CodeText>
+          Duplicate claim <CodeText plain>{problem.id}</CodeText>
         </>
       );
     case "UnsatisfiedRequirement":
       return (
         <>
-          <CodeText>{problem.component.id}</CodeText> requires{" "}
-          <CodeText>{selectorText(problem.selector)}</CodeText>
+          <CodeText plain>{problem.component.id}</CodeText> requires{" "}
+          <CodeText plain>{selectorText(problem.selector)}</CodeText>
         </>
       );
     case "Conflict":
       return (
         <>
-          <CodeText>{problem.component.id}</CodeText> conflicts with{" "}
-          <CodeText>{problem.provider.id}</CodeText>
+          <CodeText plain>{problem.component.id}</CodeText> conflicts with{" "}
+          <CodeText plain>{problem.provider.id}</CodeText>
         </>
       );
   }
@@ -149,11 +134,7 @@ function ComponentRefSummary({ component }: { component: api.ComponentRef }) {
       <>
         <CodeText>{component.id}</CodeText>
         {component.source.generation !== undefined && (
-          <>
-            {" "}
-            (generation{" "}
-            <CodeText>{String(component.source.generation)}</CodeText>)
-          </>
+          <> (generation {String(component.source.generation)})</>
         )}
       </>
     );
@@ -172,9 +153,7 @@ function SourceSummary({ source }: { source: api.ComponentSource }) {
       <>
         app <CodeText>{source.app}</CodeText>
         {source.generation !== undefined && (
-          <>
-            , generation <CodeText>{String(source.generation)}</CodeText>
-          </>
+          <>, generation {String(source.generation)}</>
         )}
       </>
     );
@@ -190,9 +169,7 @@ function SourceSummary({ source }: { source: api.ComponentSource }) {
           </>
         )}
         {source.generation !== undefined && (
-          <>
-            , generation <CodeText>{String(source.generation)}</CodeText>
-          </>
+          <>, generation {String(source.generation)}</>
         )}
       </>
     );

@@ -2,8 +2,6 @@ import { api, events } from "../../generated";
 import { ApiRequestError, request } from "../../shared/api/client";
 
 export const ShellApi = {
-  adminInfo: () =>
-    request("/api/info", api.AdminInfoResponse, { cache: "no-store" }),
   daemonInfo: () =>
     request("/api/daemon", api.DaemonInfoResponse, { cache: "no-store" }),
 };

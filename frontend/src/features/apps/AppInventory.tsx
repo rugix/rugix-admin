@@ -1,6 +1,8 @@
 import {
   ChevronRight,
-  EllipsisVertical,
+  CircleOff,
+  Ellipsis,
+  Eraser,
   Play,
   RotateCcw,
   Square,
@@ -8,6 +10,7 @@ import {
 } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import type { api } from "../../generated";
+import { Button, IconButton } from "../../shared/components/Button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,16 +18,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../shared/components/DropdownMenu";
-import { EmptyState } from "../../shared/components/EmptyState";
+import { EmptyState, PendingState } from "../../shared/components/EmptyState";
+import {
+  columnHeaderClasses,
+  interactiveRowClasses,
+} from "../../shared/components/table";
 import { classes } from "../../shared/lib/classes";
 import { generationLabel } from "../../shared/lib/format";
-import {
-  buttonClass,
-  columnHeaderCellClass,
-  columnHeaderClass,
-  iconButtonClass,
-} from "../../shared/styles";
-import { AppStatusBadge } from "./AppStatusBadge";
+import { AppStatus } from "./AppStatus";
 
 export function AppInventory({
   apps: appSummaries,
@@ -56,26 +57,42 @@ export function AppInventory({
 }) {
   const inventoryId = useId();
   const gridColumns = lifecycleEnabled
-    ? "md:grid-cols-[minmax(0,1.4fr)_96px_96px_8rem]"
-    : "md:grid-cols-[minmax(0,1.4fr)_96px_96px]";
+    ? "md:grid-cols-[minmax(0,1fr)_8rem_6rem_7.5rem]"
+    : "md:grid-cols-[minmax(0,1fr)_8rem_6rem]";
+
+  if (appSummaries.length === 0) {
+    if (!loaded) {
+      return (
+        <PendingState
+          label={
+            loading
+              ? "Applications are loading."
+              : "Applications are unavailable."
+          }
+        />
+      );
+    }
+    return (
+      <EmptyState
+        title="No apps installed"
+        description="Install an app bundle to run an application on this device."
+      />
+    );
+  }
 
   return (
     <div>
-      {appSummaries.length > 0 && (
-        <div
-          className={classes(
-            "hidden gap-3 border-b border-divider md:grid",
-            columnHeaderClass,
-            columnHeaderCellClass,
-            gridColumns,
-          )}
-        >
-          <div>App</div>
-          <div>Workload</div>
-          <div>Generation</div>
-          {lifecycleEnabled && <div className="text-right">Actions</div>}
-        </div>
-      )}
+      <div
+        className={classes(
+          "hidden items-center gap-4 px-4 md:grid",
+          columnHeaderClasses,
+          gridColumns,
+        )}
+      >
+        <div className="pl-6">App</div>
+        <div>Workload</div>
+        <div>Generation</div>
+      </div>
       <div className="divide-y divide-divider">
         {appSummaries.map((app, index) => {
           const expanded = selected === app.name;
@@ -83,70 +100,90 @@ export function AppInventory({
           const workloadRunning =
             app.status.state === "running" || app.status.state === "unhealthy";
           const problem = workloadProblem(app.status);
+          const label = metadataLabel(app.metadata);
           return (
             <div key={app.name}>
               <div
                 className={classes(
-                  "grid transition hover:bg-elevation-2",
+                  "grid items-center gap-x-4 px-4",
                   lifecycleEnabled
                     ? "grid-cols-[minmax(0,1fr)_auto]"
                     : "grid-cols-1",
-                  "items-stretch gap-3 px-4",
                   gridColumns,
-                  expanded && "bg-primary-muted",
+                  interactiveRowClasses,
+                  expanded && "bg-hover",
                 )}
               >
                 <button
-                  className="min-w-0 py-3 text-left md:col-span-3 md:grid md:grid-cols-subgrid md:items-center md:gap-3"
+                  className="min-w-0 py-3 text-left md:col-span-3 md:grid md:grid-cols-subgrid md:items-center md:gap-4"
                   onClick={() => onSelect(expanded ? undefined : app.name)}
                   aria-label={app.name}
+                  aria-describedby={[
+                    label && `${detailsId}-label`,
+                    `${detailsId}-status`,
+                    problem && `${detailsId}-problem`,
+                    `${detailsId}-generation`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   aria-expanded={expanded}
                   aria-controls={detailsId}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex min-w-0 items-start gap-2">
                     <ChevronRight
-                      size={16}
+                      aria-hidden="true"
+                      size={14}
                       className={classes(
-                        "shrink-0 text-foreground-subtle transition",
+                        "mt-[3px] shrink-0 text-foreground-subtle transition-transform",
                         expanded && "rotate-90",
                       )}
                     />
                     <span className="min-w-0">
-                      <span className="block truncate font-mono text-sm font-semibold">
+                      <span className="block truncate text-sm font-medium">
                         {app.name}
                       </span>
-                      {metadataLabel(app.metadata) && (
-                        <span className="mt-1 block truncate text-xs text-foreground-muted">
-                          {metadataLabel(app.metadata)}
+                      {label && (
+                        <span
+                          id={`${detailsId}-label`}
+                          className="block truncate text-xs text-foreground-muted"
+                        >
+                          {label}
                         </span>
                       )}
                       {problem && (
-                        <span className="mt-1 block truncate text-xs text-danger">
+                        <span
+                          id={`${detailsId}-problem`}
+                          className="mt-0.5 block break-words text-xs text-danger"
+                        >
                           {problem}
                         </span>
                       )}
-                      <span className="mt-1 flex items-center gap-2 md:hidden">
-                        <AppStatusBadge status={app.status} />
-                        <span className="font-mono text-xs text-foreground-muted">
+                      <span className="mt-1 flex items-center gap-3 md:hidden">
+                        <AppStatus status={app.status} />
+                        <span className="text-xs tabular-nums text-foreground-muted">
                           {generationLabel(app.generation)}
                         </span>
                       </span>
                     </span>
                   </span>
-                  <span className="hidden md:block">
-                    <AppStatusBadge status={app.status} />
+                  <span id={`${detailsId}-status`} className="hidden md:block">
+                    <AppStatus status={app.status} />
                   </span>
-                  <span className="hidden font-mono text-sm font-medium text-foreground-muted md:block">
+                  <span
+                    id={`${detailsId}-generation`}
+                    className="hidden text-sm tabular-nums text-foreground-muted md:block"
+                  >
                     {generationLabel(app.generation)}
                   </span>
                 </button>
 
                 {lifecycleEnabled && (
-                  <div className="flex items-center justify-end gap-2 py-3">
+                  <div className="flex items-center justify-end gap-1">
                     {app.generation !== undefined && (
-                      <WorkloadAction
-                        app={app.name}
-                        label={workloadRunning ? "Stop" : "Start"}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`${workloadRunning ? "Stop" : "Start"} ${app.name}`}
                         disabled={busy}
                         onClick={() =>
                           onWorkloadAction(
@@ -154,7 +191,14 @@ export function AppInventory({
                             workloadRunning ? "stop" : "start",
                           )
                         }
-                      />
+                      >
+                        {workloadRunning ? (
+                          <Square aria-hidden="true" size={12} />
+                        ) : (
+                          <Play aria-hidden="true" size={12} />
+                        )}
+                        {workloadRunning ? "Stop" : "Start"}
+                      </Button>
                     )}
                     <AppActionMenu
                       app={app}
@@ -171,7 +215,7 @@ export function AppInventory({
                   id={detailsId}
                   role="region"
                   aria-label={`${app.name} details`}
-                  className="border-t border-divider bg-elevation-0/40"
+                  className="border-t border-divider bg-sunken"
                 >
                   {expandedContent}
                 </div>
@@ -179,43 +223,8 @@ export function AppInventory({
             </div>
           );
         })}
-        {appSummaries.length === 0 && (
-          <EmptyState
-            label={
-              loaded
-                ? "No apps installed."
-                : loading
-                  ? "Applications are loading."
-                  : "Applications are unavailable."
-            }
-          />
-        )}
       </div>
     </div>
-  );
-}
-
-function WorkloadAction({
-  app,
-  label,
-  disabled,
-  onClick,
-}: {
-  app: string;
-  label: "Start" | "Stop";
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className={classes(buttonClass, "w-20 px-2")}
-      aria-label={`${label} ${app}`}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label === "Stop" ? <Square size={16} /> : <Play size={16} />}
-      {label}
-    </button>
   );
 }
 
@@ -236,37 +245,42 @@ function AppActionMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <button
-            className={iconButtonClass}
-            aria-label={`More actions for ${app.name}`}
-            title="More actions"
+          <IconButton
+            size="sm"
+            label={`More actions for ${app.name}`}
             disabled={disabled}
-          />
+          >
+            <Ellipsis size={16} />
+          </IconButton>
         }
-      >
-        <EllipsisVertical size={17} />
-      </DropdownMenuTrigger>
+      />
       <DropdownMenuContent>
         {app.generation !== undefined && (
           <>
-            <DropdownMenuItem onSelect={() => onAction("deactivate")}>
+            <DropdownMenuItem
+              icon={<CircleOff size={14} />}
+              onSelect={() => onAction("deactivate")}
+            >
               Deactivate
             </DropdownMenuItem>
             <DropdownMenuItem
-              icon={<RotateCcw size={16} />}
+              icon={<RotateCcw size={14} />}
               onSelect={() => onAction("rollback")}
             >
               Rollback
             </DropdownMenuItem>
           </>
         )}
-        <DropdownMenuItem onSelect={onGarbageCollect}>
+        <DropdownMenuItem
+          icon={<Eraser size={14} />}
+          onSelect={onGarbageCollect}
+        >
           Garbage collect
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          className="text-danger data-[highlighted]:bg-danger-surface"
-          icon={<Trash2 size={16} />}
+          className="text-danger data-[highlighted]:bg-danger-surface [&>span]:text-danger"
+          icon={<Trash2 size={14} />}
           onSelect={onRemove}
         >
           Remove

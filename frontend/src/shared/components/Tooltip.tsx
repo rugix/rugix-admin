@@ -17,10 +17,10 @@ export function Tooltip({
         {children}
       </BaseTooltip.Trigger>
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner sideOffset={8} className="z-[60]">
+        <BaseTooltip.Positioner sideOffset={6} className="z-[60]">
           <BaseTooltip.Popup
             role="tooltip"
-            className="max-w-64 rounded-md border border-frame bg-elevation-3 px-2.5 py-1.5 text-xs leading-5 text-foreground shadow-elevation-plus-3"
+            className="max-w-64 rounded-md border border-divider bg-raised px-2.5 py-1.5 text-xs text-foreground shadow-popover"
           >
             {content}
           </BaseTooltip.Popup>

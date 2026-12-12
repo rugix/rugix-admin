@@ -1,10 +1,8 @@
-import { RotateCw } from "lucide-react";
 import type { api } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
+import { Button } from "../../shared/components/Button";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { Surface } from "../../shared/components/Surface";
-import { classes } from "../../shared/lib/classes";
-import { iconButtonClass } from "../../shared/styles";
+import { Tag } from "../../shared/components/Tag";
 
 export function BootGroups({
   boot,
@@ -24,7 +22,7 @@ export function BootGroups({
   return (
     <Surface title="Boot groups" bodyClassName="p-0">
       {groups.length > 0 ? (
-        <div className="divide-y divide-divider">
+        <ul className="divide-y divide-divider">
           {groups.map((group) => {
             const rebootAction =
               group === boot.activeGroup
@@ -34,40 +32,31 @@ export function BootGroups({
                   : undefined;
 
             return (
-              <div
+              <li
                 key={group}
-                className="flex items-center justify-between gap-3 px-4 py-3"
+                className="flex h-12 items-center justify-between gap-3 px-4"
               >
-                <span className="font-mono text-sm font-semibold">{group}</span>
-                <div className="flex items-center gap-2">
-                  {group === boot.activeGroup && (
-                    <Badge color="bg-success-surface text-success ring-success/30">
-                      active
-                    </Badge>
-                  )}
-                  {group === boot.defaultGroup && (
-                    <Badge color="bg-info-surface text-info ring-info/30">
-                      default
-                    </Badge>
-                  )}
-                  {canReboot && rebootAction && (
-                    <button
-                      className={classes(iconButtonClass, "size-8")}
-                      aria-label={`Reboot into boot group ${group}`}
-                      title={`Reboot into boot group ${group}`}
-                      disabled={busy}
-                      onClick={() => onReboot(rebootAction, group)}
-                    >
-                      <RotateCw aria-hidden="true" size={16} />
-                    </button>
-                  )}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-medium">{group}</span>
+                  {group === boot.activeGroup && <Tag>Active</Tag>}
+                  {group === boot.defaultGroup && <Tag>Default</Tag>}
                 </div>
-              </div>
+                {canReboot && rebootAction && (
+                  <Button
+                    size="sm"
+                    aria-label={`Reboot into boot group ${group}`}
+                    disabled={busy}
+                    onClick={() => onReboot(rebootAction, group)}
+                  >
+                    Reboot
+                  </Button>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : (
-        <EmptyState label="No boot groups are configured." />
+        <EmptyState title="No boot groups are configured" />
       )}
     </Surface>
   );

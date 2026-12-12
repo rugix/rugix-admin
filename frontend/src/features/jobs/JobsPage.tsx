@@ -1,11 +1,12 @@
-import { Clock3 } from "lucide-react";
 import type { jobs } from "../../generated";
-import { EmptyState } from "../../shared/components/EmptyState";
+import { EmptyState, PendingState } from "../../shared/components/EmptyState";
+import { PageHeader } from "../../shared/components/PageHeader";
 import { Surface } from "../../shared/components/Surface";
+import { interactiveRowClasses } from "../../shared/components/table";
 import { classes } from "../../shared/lib/classes";
-import { compactTime } from "../../shared/lib/format";
+import { compactTime, relativeTime } from "../../shared/lib/format";
 import { JobLogSurface } from "./JobLogSurface";
-import { JobStatusBadge } from "./JobStatusBadge";
+import { JobStatus } from "./JobStatus";
 import type { JobLog } from "./types";
 
 export function JobsPage({
@@ -23,40 +24,74 @@ export function JobsPage({
   onSelect: (id: string) => void;
   loading?: boolean;
 }) {
-  const orderedJobs = [...(jobs ?? [])].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+  const orderedJobs = [...(jobs ?? [])].sort(
+    (left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt),
+  );
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(300px,440px)_minmax(0,1fr)]">
-      <Surface title="Recent Jobs" bodyClassName="p-0">
-        <div className="divide-y divide-divider">
-          {orderedJobs.map((job) => (
-            <button
-              key={job.id}
-              onClick={() => onSelect(job.id)}
-              className={classes(
-                "group flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition hover:bg-elevation-2",
-                selected === job.id && "bg-primary-muted",
-              )}
-              aria-pressed={selected === job.id}
-            >
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{job.title}</span>
-                <span className="mt-1 flex items-center gap-2 text-xs text-foreground-muted">
-                  <Clock3 size={13} /> {compactTime(job.createdAt)}
-                </span>
-              </span>
-              <JobStatusBadge status={job.status} />
-            </button>
-          ))}
-          {orderedJobs.length === 0 && (
+    <div className="space-y-6">
+      <PageHeader title="Jobs" />
+      {orderedJobs.length > 0 ? (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+          <Surface
+            title="Recent jobs"
+            meta={orderedJobs.length}
+            bodyClassName="p-0"
+          >
+            <ul className="divide-y divide-divider">
+              {orderedJobs.map((job) => (
+                <li key={job.id}>
+                  <button
+                    onClick={() => onSelect(job.id)}
+                    className={classes(
+                      "flex w-full items-center justify-between gap-4 px-4 py-2.5 text-left",
+                      interactiveRowClasses,
+                    )}
+                    aria-pressed={selected === job.id}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">
+                        {job.title}
+                      </span>
+                      <span
+                        className="block text-xs text-foreground-muted"
+                        title={compactTime(job.createdAt)}
+                      >
+                        {relativeTime(job.createdAt)}
+                      </span>
+                    </span>
+                    <JobStatus status={job.status} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Surface>
+
+          <JobLogSurface
+            className={selected ? undefined : "hidden lg:block"}
+            jobId={selected}
+            job={selectedJob}
+            log={log}
+          />
+        </div>
+      ) : (
+        <Surface title="Recent jobs" bodyClassName="p-0">
+          {jobs ? (
             <EmptyState
-              label={jobs ? "No jobs." : loading ? "Job history is loading." : "Job history is unavailable."}
+              title="No jobs yet"
+              description="Jobs from updates, app installs, and system actions appear here."
+            />
+          ) : (
+            <PendingState
+              label={
+                loading
+                  ? "Job history is loading."
+                  : "Job history is unavailable."
+              }
             />
           )}
-        </div>
-      </Surface>
-
-      <JobLogSurface jobId={selected} job={selectedJob} log={log} />
+        </Surface>
+      )}
     </div>
   );
 }

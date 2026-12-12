@@ -1,12 +1,9 @@
 import { useState } from "react";
 import type { api } from "../../generated";
-import { ModalDialog } from "../../shared/components/ModalDialog";
+import { Button } from "../../shared/components/Button";
+import { Checkbox } from "../../shared/components/Field";
+import { DialogFooter, ModalDialog } from "../../shared/components/ModalDialog";
 import { generationLabel } from "../../shared/lib/format";
-import {
-  buttonClass,
-  dangerButtonClass,
-  primaryButtonClass,
-} from "../../shared/styles";
 
 export type AppApprovalAction = Extract<
   api.AppAction,
@@ -36,42 +33,32 @@ export function AppActionDialog({
   return (
     <ModalDialog title={content.title} className="max-w-md" onClose={onClose}>
       <form
-        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           onApprove(skipCompatibilityCheck);
         }}
       >
-        <p className="text-sm leading-6 text-foreground-muted">
-          {content.description}
-        </p>
+        <p className="text-sm text-foreground-muted">{content.description}</p>
         {dangerouslyInsecure && (
-          <label className="flex items-center gap-2 text-sm text-danger">
-            <input
-              className="size-4 accent-danger"
-              type="checkbox"
+          <div className="mt-4">
+            <Checkbox
+              label="Skip compatibility checks"
               checked={skipCompatibilityCheck}
-              onChange={(event) =>
-                setSkipCompatibilityCheck(event.target.checked)
-              }
+              onChange={setSkipCompatibilityCheck}
+              danger
             />
-            Skip compatibility checks
-          </label>
+          </div>
         )}
-        <div className="flex justify-end gap-2 border-t border-divider pt-4">
-          <button type="button" className={buttonClass} onClick={onClose}>
-            Cancel
-          </button>
-          <button
+        <DialogFooter>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
             type="submit"
-            className={
-              action === "remove" ? dangerButtonClass : primaryButtonClass
-            }
+            variant={action === "remove" ? "danger" : "primary"}
             disabled={busy}
           >
             {content.buttonLabel}
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </form>
     </ModalDialog>
   );
@@ -82,7 +69,7 @@ function actionContent(
   action: AppApprovalAction,
   generation?: api.AppGeneration["number"],
 ) {
-  const appName = <span className="font-mono text-foreground">{app}</span>;
+  const appName = <span className="font-medium text-foreground">{app}</span>;
   switch (action) {
     case "activate":
       return {

@@ -2,29 +2,28 @@ import { ShieldAlert } from "lucide-react";
 
 export function InsecureDaemonWarning() {
   return (
-    <div
-      className="rounded-lg border border-danger/40 bg-danger-surface px-4 py-3"
-      role="alert"
-    >
-      <div className="flex items-start gap-3">
-        <ShieldAlert aria-hidden="true" size={20} className="mt-0.5 shrink-0 text-danger" />
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-danger">
-            Rugix Ctrl security bypasses enabled
-          </div>
-          <p className="mt-1 text-sm leading-5 text-foreground">
-            The privileged daemon lets callers bypass bundle verification and compatibility checks.
-            This configuration is suitable only for development.{" "}
-            <a
-              className="whitespace-nowrap font-semibold text-danger underline underline-offset-4"
-              href="https://rugix.org/docs/admin/security/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Security model
-            </a>
-          </p>
-        </div>
+    <div className="border-b border-danger/20 bg-danger-surface" role="alert">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2 text-sm sm:px-6">
+        <ShieldAlert
+          aria-hidden="true"
+          size={15}
+          className="shrink-0 text-danger"
+        />
+        <strong className="font-medium text-danger">
+          Rugix Ctrl security bypasses enabled
+        </strong>
+        <span className="hidden text-foreground-muted sm:inline">
+          Callers can bypass bundle verification and compatibility checks. Use
+          this configuration only for development.
+        </span>
+        <a
+          className="font-medium text-danger underline-offset-4 hover:underline ml-auto"
+          href="https://rugix.org/docs/admin/security/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Security model
+        </a>
       </div>
     </div>
   );
