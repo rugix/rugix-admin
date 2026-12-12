@@ -1,12 +1,14 @@
 import { U64 } from "@sidex/types";
-import { ChevronDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../../generated";
-import { Input } from "../../shared/components/Input";
+import {
+  Checkbox,
+  SelectField,
+  TextField,
+} from "../../shared/components/Field";
 import { Notice } from "../../shared/components/Notice";
-import { classes } from "../../shared/lib/classes";
 import { parseU32, parseU64 } from "../../shared/lib/numbers";
-import { fieldClass } from "../../shared/styles";
 
 type BundleSource = "file" | "url";
 
@@ -112,134 +114,102 @@ export function InstallAdvancedOptions({
   const { httpError, update, values } = controls;
 
   return (
-    <details className="group border-t border-divider pt-3">
-      <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground-muted transition hover:text-foreground">
-        Advanced
-        <ChevronDown
+    <details className="group -mx-5 border-t border-divider px-5 pt-3">
+      <summary className="-mx-1.5 flex h-7 cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 text-sm font-medium text-foreground-muted transition-colors hover:text-foreground">
+        <ChevronRight
           aria-hidden="true"
-          size={16}
-          className="transition group-open:rotate-180"
+          size={14}
+          className="transition-transform group-open:rotate-90"
         />
+        Advanced
       </summary>
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-5 pb-1">
         {dangerouslyInsecure && (
-          <section className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-subtle">
-              Security overrides
-            </h3>
+          <OptionGroup title="Security overrides">
             <Notice tone="danger">
               These overrides weaken bundle verification or compatibility
               enforcement.
             </Notice>
             <div className="grid gap-3 md:grid-cols-2">
-              <Input
+              <TextField
                 label="Bundle hash"
                 value={values.bundleHash}
                 onChange={(value) => update("bundleHash", value)}
               />
-              <Input
+              <TextField
                 label="Root certificate"
                 value={values.rootCert}
                 onChange={(value) => update("rootCert", value)}
               />
             </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <CheckOption
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <Checkbox
                 label="Skip bundle verification"
                 checked={values.skipVerification}
                 onChange={(value) => update("skipVerification", value)}
               />
-              <CheckOption
+              <Checkbox
                 label="Skip compatibility check"
                 checked={values.skipCompatibilityCheck}
                 onChange={(value) => update("skipCompatibilityCheck", value)}
               />
             </div>
-          </section>
+          </OptionGroup>
         )}
         {system && (
-          <section
-            className={classes(
-              "space-y-3",
-              dangerouslyInsecure && "border-t border-divider pt-4",
-            )}
-          >
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-subtle">
-              System update
-            </h3>
+          <OptionGroup title="System update">
             <div className="grid gap-3 md:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium text-foreground-muted">
-                  After installation
-                </span>
-                <select
-                  className={fieldClass}
-                  value={values.reboot ?? ""}
-                  onChange={(event) =>
-                    update("reboot", parseRebootMode(event.target.value))
-                  }
-                >
-                  {!systemRebootEnabled && (
-                    <option value="">Use bundle default</option>
-                  )}
-                  {systemRebootEnabled && (
-                    <option value="yes">Reboot immediately</option>
-                  )}
-                  <option value="set">Switch on next reboot</option>
-                  {systemRebootEnabled && (
-                    <option value="deferred">Schedule for the next boot</option>
-                  )}
-                  <option value="no">Install without switching</option>
-                </select>
-              </label>
-              <Input
+              <SelectField
+                label="After installation"
+                value={values.reboot ?? ""}
+                onChange={(event) =>
+                  update("reboot", parseRebootMode(event.target.value))
+                }
+              >
+                {!systemRebootEnabled && (
+                  <option value="">Use bundle default</option>
+                )}
+                {systemRebootEnabled && (
+                  <option value="yes">Reboot immediately</option>
+                )}
+                <option value="set">Switch on next reboot</option>
+                {systemRebootEnabled && (
+                  <option value="deferred">Schedule for the next boot</option>
+                )}
+                <option value="no">Install without switching</option>
+              </SelectField>
+              <TextField
                 label="Boot group"
                 value={values.bootGroup}
                 onChange={(value) => update("bootGroup", value)}
+                placeholder="Spare boot group"
               />
-              <div className="md:col-span-2">
-                <CheckOption
-                  label="Keep target overlay"
-                  checked={values.keepOverlay}
-                  onChange={(value) => update("keepOverlay", value)}
-                />
-              </div>
             </div>
-          </section>
+            <Checkbox
+              label="Keep target overlay"
+              checked={values.keepOverlay}
+              onChange={(value) => update("keepOverlay", value)}
+            />
+          </OptionGroup>
         )}
         {source === "url" && (
-          <section
-            className={classes(
-              "space-y-3",
-              (dangerouslyInsecure || system) && "border-t border-divider pt-4",
-            )}
-          >
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground-subtle">
-              HTTP download
-            </h3>
-            {system && (
-              <CheckOption
-                label="Disable range requests"
-                checked={values.disableRangeQueries}
-                onChange={(value) => update("disableRangeQueries", value)}
-              />
-            )}
+          <OptionGroup title="HTTP download">
             <div className="grid gap-3 md:grid-cols-3">
-              <Input
+              <TextField
                 label="Maximum retries"
                 value={values.httpMaxRetries}
                 onChange={(value) => update("httpMaxRetries", value)}
                 type="number"
                 min="0"
               />
-              <Input
+              <TextField
                 label="Initial backoff (seconds)"
                 value={values.httpInitialBackoff}
                 onChange={(value) => update("httpInitialBackoff", value)}
                 type="number"
                 min="0"
               />
-              <Input
+              <TextField
                 label="Maximum backoff (seconds)"
                 value={values.httpMaxBackoff}
                 onChange={(value) => update("httpMaxBackoff", value)}
@@ -248,36 +218,36 @@ export function InstallAdvancedOptions({
               />
             </div>
             {httpError && (
-              <div className="text-sm text-danger" role="alert">
+              <p className="text-xs text-danger" role="alert">
                 {httpError}
-              </div>
+              </p>
             )}
-          </section>
+            {system && (
+              <Checkbox
+                label="Disable range requests"
+                checked={values.disableRangeQueries}
+                onChange={(value) => update("disableRangeQueries", value)}
+              />
+            )}
+          </OptionGroup>
         )}
       </div>
     </details>
   );
 }
 
-function CheckOption({
-  label,
-  checked,
-  onChange,
+function OptionGroup({
+  title,
+  children,
 }: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
+  title: string;
+  children: ReactNode;
 }) {
   return (
-    <label className="inline-flex items-center gap-2 text-sm text-foreground-muted">
-      <input
-        className="size-4 accent-primary"
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      {label}
-    </label>
+    <section className="space-y-3">
+      <h3 className="text-xs font-semibold text-foreground">{title}</h3>
+      {children}
+    </section>
   );
 }
 

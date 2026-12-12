@@ -1,34 +1,35 @@
-import type { ReactNode } from "react";
 import { classes } from "../../shared/lib/classes";
 import { tabHref } from "./tabRouter";
 import type { Tab } from "./types";
 
 export function TabLink({
   active,
-  icon,
   label,
   tab,
+  count = 0,
 }: {
   active: boolean;
-  icon: ReactNode;
   label: string;
   tab: Tab;
+  count?: number;
 }) {
   return (
     <a
       className={classes(
-        "flex h-8 min-w-0 flex-auto items-center justify-center gap-1.5 rounded-md px-1.5 text-sm font-medium transition sm:flex-none sm:gap-2 sm:px-3",
+        "inline-flex h-7 shrink-0 pointer-coarse:h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
         active
-          ? "bg-primary text-primary-content shadow-elevation-plus-1"
-          : "text-foreground-muted hover:bg-elevation-3 hover:text-foreground",
+          ? "bg-selected text-foreground"
+          : "text-foreground-muted hover:bg-hover hover:text-foreground",
       )}
       href={tabHref(tab)}
       aria-current={active ? "page" : undefined}
     >
-      <span className="hidden shrink-0 sm:inline-flex" aria-hidden="true">
-        {icon}
-      </span>
-      <span className="truncate">{label}</span>
+      {label}
+      {count > 0 && (
+        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs font-semibold tabular-nums text-primary-content">
+          {count}
+        </span>
+      )}
     </a>
   );
 }

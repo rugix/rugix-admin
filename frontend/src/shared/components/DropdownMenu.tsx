@@ -23,7 +23,7 @@ export function DropdownMenuContent({
       >
         <Menu.Popup
           className={classes(
-            "min-w-48 rounded-lg border border-frame bg-elevation-1 p-1 text-foreground shadow-elevation-plus-3 outline-none",
+            "min-w-44 rounded-lg border border-divider bg-raised p-1 text-foreground shadow-popover outline-none transition-[opacity,transform] duration-100 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0",
             className,
           )}
           {...props}
@@ -46,14 +46,14 @@ export function DropdownMenuItem({
   return (
     <Menu.Item
       className={classes(
-        "flex h-9 cursor-default select-none items-center gap-2 rounded-md px-2.5 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-elevation-3",
+        "flex h-8 cursor-default select-none items-center gap-2 rounded-md px-2 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-hover",
         className,
       )}
       onClick={onSelect}
       {...props}
     >
       <span
-        className="inline-flex size-4 shrink-0 items-center justify-center"
+        className="inline-flex size-4 shrink-0 items-center justify-center text-foreground-muted"
         aria-hidden="true"
       >
         {icon}
@@ -69,7 +69,7 @@ export function DropdownMenuSeparator({
 }: ComponentProps<typeof Menu.Separator>) {
   return (
     <Menu.Separator
-      className={classes("my-1 border-t border-divider", className)}
+      className={classes("-mx-1 my-1 border-t border-divider", className)}
       {...props}
     />
   );

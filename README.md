@@ -169,8 +169,8 @@ The Nix development environments support x86-64 and AArch64 Linux. Cross-builds
 require host support for Docker or Podman; the Nix shell provides Podman.
 
 Builds use `RUGIX_ADMIN_VERSION` as the version reported by
-`rugix-admin --version` and the frontend. Without an explicit value, builds from
-a Git checkout use `git-` followed by a commit prefix of at least eight
+`rugix-admin --version` and `GET /api/info`. Without an explicit value, builds
+from a Git checkout use `git-` followed by a commit prefix of at least eight
 characters; builds without Git metadata report `unknown`.
 
 The Cargo workspace and frontend package use `0.0.0` as a development
@@ -216,6 +216,12 @@ redistribute these files as part of Rugix Admin. Rugix is a registered
 trademark of Silitics GmbH, and the licenses do not grant rights to use it. The
 [Rugix Trademark Policy](https://rugix.org/legal/trademark-policy) governs the
 use of the name and the logo, including in modified versions.
+
+Rugix Admin embeds the [Inter](https://github.com/rsms/inter) and
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts, which are
+licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+Their copyright notices and license texts are in `frontend/public/licenses/`,
+and Rugix Admin serves them at `/licenses/`.
 
 ---
 

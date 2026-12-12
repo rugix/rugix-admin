@@ -1,17 +1,18 @@
 import { entries } from "@sidex/types";
 import { useState } from "react";
 import type { api } from "../../generated";
+import { Button } from "../../shared/components/Button";
 import { ModalDialog } from "../../shared/components/ModalDialog";
 import { Notice } from "../../shared/components/Notice";
+import { PageHeader } from "../../shared/components/PageHeader";
 import { Surface } from "../../shared/components/Surface";
 import { Tooltip } from "../../shared/components/Tooltip";
-import { buttonClass, primaryButtonClass } from "../../shared/styles";
 import { UploadPanel } from "../install/UploadPanel";
 import { BootGroups } from "./BootGroups";
 import { SlotList } from "./SlotList";
 import { StatePanel } from "./StatePanel";
-import { StatusCell } from "./StatusCell";
 import { SystemActionDialog } from "./SystemActionDialog";
+import { SystemOverview } from "./SystemOverview";
 
 type PendingSystemAction = {
   action: api.SystemAction;
@@ -42,77 +43,63 @@ export function SystemPage({
   const boot = system?.boot;
   const slots = entries(system?.slots ?? {});
   const canCommit = features?.systemCommit === true && boot !== undefined;
-  const canReboot = features?.systemReboot === true;
   const systemUncommitted =
     boot?.activeGroup !== undefined &&
     boot.defaultGroup !== undefined &&
     boot.activeGroup !== boot.defaultGroup;
-  const commitIsPrimary = systemUncommitted && canCommit;
 
   return (
-    <div className="space-y-3">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h1 className="truncate font-display text-2xl font-semibold text-foreground">
-          System
-        </h1>
-        <div className="ml-auto flex items-center gap-2">
-          {boot && systemUncommitted && (
+    <div className="space-y-6">
+      <PageHeader
+        title="System"
+        actions={
+          boot &&
+          (systemUncommitted ? (
             <Tooltip content="Commit the current system before installing another update.">
-              <button
-                className={buttonClass}
-                aria-label="Install system update"
-                disabled
-              >
+              <Button aria-label="Install system update" disabled>
                 Install update
-              </button>
+              </Button>
             </Tooltip>
-          )}
-          {boot && !systemUncommitted && (
-            <button
-              className={primaryButtonClass}
+          ) : (
+            <Button
+              variant="primary"
               aria-label="Install system update"
-              title="Install system update"
               disabled={busy}
               onClick={() => setInstallDialogOpen(true)}
             >
               Install update
-            </button>
-          )}
-          {commitIsPrimary && (
-            <button
-              className={primaryButtonClass}
-              disabled={busy}
-              onClick={() =>
-                setPendingAction({
-                  action: "commit",
-                  bootGroup: boot?.activeGroup,
-                })
-              }
-            >
-              Commit
-            </button>
-          )}
-        </div>
-      </div>
+            </Button>
+          ))
+        }
+      />
 
-      <Surface className="p-0">
-        <div className="grid divide-y divide-divider sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
-          <StatusCell
-            label="Boot flow"
-            value={boot?.bootFlow ?? "not configured"}
-          />
-          <StatusCell
-            label="Current"
-            value={bootGroupLabel(boot?.activeGroup)}
-          />
-          <StatusCell
-            label="Default"
-            value={bootGroupLabel(boot?.defaultGroup)}
-          />
-          <StatusCell label="State" value={stateLabel(system?.state)} />
-        </div>
-      </Surface>
-
+      {systemUncommitted && (
+        <Notice
+          tone="warning"
+          title={`Boot group ${boot.activeGroup} is running but not committed`}
+          action={
+            canCommit && (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  setPendingAction({
+                    action: "commit",
+                    bootGroup: boot.activeGroup,
+                  })
+                }
+              >
+                Commit
+              </Button>
+            )
+          }
+        >
+          Unless you commit it, the device boots into boot group{" "}
+          {boot.defaultGroup} on the next reboot. Commit it before installing
+          another update.
+        </Notice>
+      )}
       {!loading && system && !boot && (
         <Notice tone="warning">
           No boot flow is configured. System updates are unavailable on this
@@ -120,8 +107,14 @@ export function SystemPage({
         </Notice>
       )}
 
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Surface title="System slots" bodyClassName="p-0">
+      <SystemOverview system={system} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Surface
+          title="System slots"
+          meta={system && slots.length > 0 ? slots.length : undefined}
+          bodyClassName="p-0"
+        >
           <SlotList
             slots={slots}
             loaded={system !== undefined}
@@ -129,23 +122,21 @@ export function SystemPage({
           />
         </Surface>
 
-        <div className="space-y-3 xl:sticky xl:top-24 xl:self-start">
+        <div className="space-y-4">
+          <BootGroups
+            boot={boot}
+            canReboot={features?.systemReboot === true}
+            busy={busy}
+            onReboot={(action, bootGroup) =>
+              setPendingAction({ action, bootGroup })
+            }
+          />
           <StatePanel
             state={system?.state}
             loading={loading}
             canFactoryReset={features?.factoryReset === true}
             busy={busy}
-            onFactoryReset={() =>
-              setPendingAction({ action: "factory-reset" })
-            }
-          />
-          <BootGroups
-            boot={boot}
-            canReboot={canReboot}
-            busy={busy}
-            onReboot={(action, bootGroup) =>
-              setPendingAction({ action, bootGroup })
-            }
+            onFactoryReset={() => setPendingAction({ action: "factory-reset" })}
           />
         </div>
       </div>
@@ -153,14 +144,16 @@ export function SystemPage({
       {installDialogOpen && boot && (
         <ModalDialog
           title="Install system update"
+          description="Upload an update bundle or install one from a URL."
           onClose={() => setInstallDialogOpen(false)}
         >
           <UploadPanel
-            fileLabel="Update bundle"
+            urlLabel="Update URL"
             system
             allowUrl
             dangerouslyInsecure={dangerouslyInsecure}
             systemRebootEnabled={features?.systemReboot === true}
+            onCancel={() => setInstallDialogOpen(false)}
             onStarted={() => setInstallDialogOpen(false)}
             onUpload={onUpload}
             onUrlInstall={onUrlInstall}
@@ -183,12 +176,4 @@ export function SystemPage({
       )}
     </div>
   );
-}
-
-function bootGroupLabel(group?: string) {
-  return group ?? "unknown";
-}
-
-function stateLabel(state?: api.SystemStateInfo) {
-  return state?.status.toLowerCase() ?? "unknown";
 }

@@ -1,6 +1,6 @@
 import { U64 } from "@sidex/types";
 import type { api } from "../../generated";
-import { EmptyState } from "../../shared/components/EmptyState";
+import { PendingState } from "../../shared/components/EmptyState";
 import { Notice } from "../../shared/components/Notice";
 import { generationLabel } from "../../shared/lib/format";
 import { GenerationTable } from "./GenerationTable";
@@ -22,7 +22,7 @@ export function AppDetails({
 }) {
   if (!info) {
     return (
-      <EmptyState
+      <PendingState
         label={
           loading
             ? `Application details for ${app.name} are loading.`
@@ -38,7 +38,7 @@ export function AppDetails({
 
   return (
     <>
-      <div className="space-y-3 border-b border-divider px-4 py-3 empty:hidden">
+      <div className="px-4 pt-3 empty:hidden">
         <AppStateNotice state={info.lifecycle} />
       </div>
       <GenerationTable

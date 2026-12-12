@@ -1,12 +1,8 @@
 import { useState } from "react";
 import type { api } from "../../generated";
-import { ModalDialog } from "../../shared/components/ModalDialog";
-import {
-  buttonClass,
-  dangerButtonClass,
-  fieldClass,
-  primaryButtonClass,
-} from "../../shared/styles";
+import { Button } from "../../shared/components/Button";
+import { Checkbox, TextField } from "../../shared/components/Field";
+import { DialogFooter, ModalDialog } from "../../shared/components/ModalDialog";
 
 export function SystemActionDialog({
   action,
@@ -29,7 +25,6 @@ export function SystemActionDialog({
   return (
     <ModalDialog title={content.title} className="max-w-md" onClose={onClose}>
       <form
-        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           onApprove(
@@ -44,46 +39,33 @@ export function SystemActionDialog({
           );
         }}
       >
-        <p className="text-sm leading-6 text-foreground-muted">
-          {content.description}
-        </p>
+        <p className="text-sm text-foreground-muted">{content.description}</p>
         {factoryReset && (
-          <div className="space-y-3">
-            <label className="flex items-center gap-2 text-sm text-foreground-muted">
-              <input
-                className="size-4 accent-primary"
-                type="checkbox"
-                checked={backupState}
-                onChange={(event) => setBackupState(event.target.checked)}
-              />
-              Preserve current state as a profile
-            </label>
+          <div className="mt-4 space-y-3">
+            <Checkbox
+              label="Preserve current state as a profile"
+              checked={backupState}
+              onChange={setBackupState}
+            />
             {backupState && (
-              <label className="block">
-                <span className="mb-1 block text-sm font-medium text-foreground-muted">
-                  Backup profile name (optional)
-                </span>
-                <input
-                  className={fieldClass}
-                  value={backupName}
-                  onChange={(event) => setBackupName(event.target.value)}
-                />
-              </label>
+              <TextField
+                label="Backup profile name (optional)"
+                value={backupName}
+                onChange={setBackupName}
+              />
             )}
           </div>
         )}
-        <div className="flex justify-end gap-2 border-t border-divider pt-4">
-          <button type="button" className={buttonClass} onClick={onClose}>
-            Cancel
-          </button>
-          <button
+        <DialogFooter>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
             type="submit"
-            className={factoryReset ? dangerButtonClass : primaryButtonClass}
+            variant={factoryReset ? "danger" : "primary"}
             disabled={busy}
           >
             {content.buttonLabel}
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </form>
     </ModalDialog>
   );

@@ -72,7 +72,7 @@ def test_renders_all_screens_and_saves_screenshots(
     request: pytest.FixtureRequest,
     committed_system,
 ) -> None:
-    """Render the build badge and primary screens with representative data in both themes."""
+    """Render primary screens with representative data in both themes."""
     page.add_init_script("localStorage.setItem('rugix-admin-theme', 'light')")
     page.route(
         "**/api/daemon",
@@ -91,14 +91,13 @@ def test_renders_all_screens_and_saves_screenshots(
     page.goto(admin_server.frontend_url)
 
     expect(page.get_by_text("Rugix Admin")).to_be_visible()
-    expect(page.locator("header").get_by_text("test", exact=True)).to_be_visible()
     expect(page.get_by_text("Rugix Ctrl security bypasses enabled")).to_have_count(0)
-    expect(page.get_by_text("Current", exact=True)).to_be_visible()
-    expect(page.get_by_text("Default", exact=True)).to_be_visible()
+    expect(page.get_by_text("Active boot group", exact=True)).to_be_visible()
+    expect(page.get_by_text("Default boot group", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Commit", exact=True)).to_have_count(0)
     expect(page.get_by_role("button", name="Install system update")).to_be_enabled()
     expect(page.get_by_text("State management")).to_be_visible()
-    expect(page.get_by_role("button", name="Reset", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Factory reset", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Reboot into boot group a")).to_be_visible()
     expect(page.get_by_role("button", name="Reboot into boot group b")).to_be_visible()
     expect(page.get_by_text("/dev/mmcblk0p6")).to_be_visible()
@@ -135,7 +134,7 @@ def test_renders_all_screens_and_saves_screenshots(
     page.keyboard.press("Escape")
 
     switch_tab(page, "Apps")
-    expect(page.get_by_text("Installed Apps")).to_be_visible()
+    expect(page.get_by_role("heading", name="Apps", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Install app", exact=True)).to_be_visible()
     expect(
         page.get_by_text(
@@ -151,8 +150,7 @@ def test_renders_all_screens_and_saves_screenshots(
     save_theme_screenshots(page, request, "apps")
 
     switch_tab(page, "Jobs")
-    expect(page.get_by_text("Recent Jobs")).to_be_visible()
-    expect(page.get_by_text("Job Log")).to_be_visible()
+    expect(page.get_by_role("heading", name="Recent jobs")).to_be_visible()
     page.screenshot(path=str(screenshot_path(request, "jobs")))
 
 
@@ -170,13 +168,13 @@ def test_main_tabs_use_hash_links_and_open_in_new_tabs(
         apps_link.click(button="middle")
     apps_page = popup.value
     expect(apps_page).to_have_url(f"{admin_server.frontend_url}/#/apps")
-    expect(apps_page.get_by_text("Installed Apps")).to_be_visible()
+    expect(apps_page.get_by_role("heading", name="Apps", exact=True)).to_be_visible()
     expect(page).to_have_url(f"{admin_server.frontend_url}/#/system")
     apps_page.close()
 
     apps_link.click()
     expect(page).to_have_url(f"{admin_server.frontend_url}/#/apps")
-    expect(page.get_by_text("Installed Apps")).to_be_visible()
+    expect(page.get_by_role("heading", name="Apps", exact=True)).to_be_visible()
 
 
 def test_system_without_boot_flow_shows_available_information(
@@ -270,15 +268,16 @@ def test_boot_group_reboot_buttons_target_current_and_spare_systems(
         )
     ).to_be_visible()
 
-    switch_tab(page, "Jobs")
-    latest_summary = page.get_by_role("button", name="View Log").locator(
-        "xpath=ancestor::section"
-    )
+    latest_summary = page.get_by_role("region", name="Latest operation")
     expect(
         latest_summary.get_by_text("Reboot into spare system", exact=True)
     ).to_be_visible()
 
-    latest_log = page.get_by_role("heading", name="Job Log").locator(
+    latest_summary.get_by_role("button", name="View log").click()
+    expect(page).to_have_url(f"{admin_server.frontend_url}/#/jobs")
+    expect(latest_summary).to_have_count(0)
+
+    latest_log = page.get_by_role("heading", name="Job log").locator(
         "xpath=ancestor::section"
     )
     expect(
@@ -287,17 +286,14 @@ def test_boot_group_reboot_buttons_target_current_and_spare_systems(
         )
     ).to_be_visible()
 
-    recent_jobs = page.get_by_role("heading", name="Recent Jobs").locator(
+    recent_jobs = page.get_by_role("heading", name="Recent jobs").locator(
         "xpath=ancestor::section"
     )
     recent_jobs.get_by_role("button").filter(has_text="Reboot system").click()
-    job_log = page.get_by_role("heading", name="Job Log").locator(
+    job_log = page.get_by_role("heading", name="Job log").locator(
         "xpath=ancestor::section"
     )
     expect(job_log.get_by_text("Reboot system", exact=True)).to_be_visible()
-    expect(
-        latest_summary.get_by_text("Reboot into spare system", exact=True)
-    ).to_be_visible()
 
     recent_jobs.get_by_role("button").filter(
         has_text="Reboot into spare system"
@@ -306,6 +302,13 @@ def test_boot_group_reboot_buttons_target_current_and_spare_systems(
     expect(
         job_log.get_by_text("[stdout] fake rugix-ctrl ran: system reboot", exact=True)
     ).to_have_count(1)
+
+    switch_tab(page, "System")
+    expect(
+        latest_summary.get_by_text("Reboot into spare system", exact=True)
+    ).to_be_visible()
+    latest_summary.get_by_role("button", name="Dismiss").click()
+    expect(latest_summary).to_have_count(0)
 
 
 def test_url_install_works_without_crypto_random_uuid(
@@ -408,7 +411,7 @@ def test_disabled_daemon_features_hide_privileged_actions(
     expect(page.get_by_role("button", name="Commit")).to_have_count(0)
     expect(page.get_by_role("button", name="Reboot into boot group a")).to_have_count(0)
     expect(page.get_by_role("button", name="Reboot into boot group b")).to_have_count(0)
-    expect(page.get_by_role("button", name="Reset", exact=True)).to_have_count(0)
+    expect(page.get_by_role("button", name="Factory reset", exact=True)).to_have_count(0)
 
     switch_tab(page, "Apps")
     expect(page.get_by_role("button", name="Install app", exact=True)).to_be_visible()
@@ -764,7 +767,7 @@ def test_factory_reset_forwards_state_backup_options(
 ) -> None:
     """Preserve a named state profile when an operator requests a backed-up reset."""
     page.goto(admin_server.frontend_url)
-    page.get_by_role("button", name="Reset", exact=True).click()
+    page.get_by_role("button", name="Factory reset", exact=True).click()
     reset_dialog = page.get_by_role("dialog", name="Factory reset")
     page.get_by_label("Preserve current state as a profile").check()
     page.get_by_label("Backup profile name (optional)").fill("before-service")
@@ -791,7 +794,7 @@ def test_failed_resource_load_is_not_rendered_as_empty_device_state(
         expect(
             page.get_by_text("System information is unavailable.").first
         ).to_be_visible()
-        expect(page.get_by_text("No system slots are configured.")).to_have_count(0)
+        expect(page.get_by_text("No system slots are configured")).to_have_count(0)
     finally:
         marker.unlink(missing_ok=True)
 

@@ -1,22 +1,13 @@
-import {
-  Boxes,
-  ExternalLink,
-  ListTodo,
-  Moon,
-  Network,
-  RefreshCw,
-  Server,
-  Sun,
-} from "lucide-react";
+import { ArrowUpRight, Moon, RefreshCw, Sun } from "lucide-react";
 import rugixLogo from "../../assets/rugix-logo.svg";
 import type { jobs } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
-import { iconButtonClass } from "../../shared/styles";
+import { buttonClasses, IconButton } from "../../shared/components/Button";
+import { classes } from "../../shared/lib/classes";
 import { TabLink } from "./TabLink";
+import { tabHref } from "./tabRouter";
 import type { Tab, Theme } from "./types";
 
 export function TopNav({
-  adminVersion,
   tab,
   theme,
   pendingJobs,
@@ -24,7 +15,6 @@ export function TopNav({
   onRefresh,
   refreshing,
 }: {
-  adminVersion?: string;
   tab: Tab;
   theme: Theme;
   pendingJobs: jobs.Job[];
@@ -32,79 +22,70 @@ export function TopNav({
   onRefresh: () => void;
   refreshing: boolean;
 }) {
+  const nextTheme = theme === "dark" ? "light" : "dark";
   return (
-    <header className="sticky top-0 z-20 border-b border-divider bg-elevation-0/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1520px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <img src={rugixLogo} alt="" className="size-9 shrink-0" />
-          <div className="truncate font-display text-base font-semibold">Rugix Admin</div>
-          {adminVersion && (
-            <Badge
-              color="bg-elevation-2 text-foreground-muted ring-divider"
-              className="font-mono"
-            >
-              {adminVersion}
-            </Badge>
-          )}
-        </div>
+    <header className="sticky top-0 z-20 border-b border-divider bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 px-4 sm:h-12 sm:flex-nowrap sm:px-6">
+        <a
+          href={tabHref("system")}
+          className="flex h-12 min-w-0 items-center gap-2.5 rounded-md"
+        >
+          <img src={rugixLogo} alt="" className="size-5 shrink-0" />
+          <span className="truncate text-sm font-semibold tracking-[-0.01em]">
+            Rugix Admin
+          </span>
+        </a>
 
         <nav
           aria-label="Admin sections"
-          className="order-3 flex w-full rounded-lg border border-divider bg-elevation-1 p-1 sm:order-none sm:ml-4 sm:w-auto"
+          className="order-last -mx-1 flex w-full items-center gap-0.5 overflow-x-auto pb-2 sm:order-none sm:mx-0 sm:w-auto sm:pb-0"
         >
+          <TabLink tab="system" active={tab === "system"} label="System" />
+          <TabLink tab="apps" active={tab === "apps"} label="Apps" />
           <TabLink
-            active={tab === "system"}
-            icon={<Server size={16} />}
-            label="System"
-            tab="system"
-          />
-          <TabLink
-            active={tab === "apps"}
-            icon={<Boxes size={16} />}
-            label="Apps"
-            tab="apps"
-          />
-          <TabLink
-            active={tab === "components"}
-            icon={<Network size={16} />}
-            label="Components"
             tab="components"
+            active={tab === "components"}
+            label="Components"
           />
           <TabLink
-            active={tab === "jobs"}
-            icon={<ListTodo size={16} />}
-            label={pendingJobs.length > 0 ? `Jobs ${pendingJobs.length}` : "Jobs"}
             tab="jobs"
+            active={tab === "jobs"}
+            label="Jobs"
+            count={pendingJobs.length}
           />
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1">
           <a
-            className="hidden h-9 items-center justify-center gap-2 rounded-md border border-divider bg-elevation-1 px-3 text-sm font-medium text-foreground-muted transition hover:bg-elevation-3 hover:text-foreground sm:inline-flex"
-            href="https://rugix.org"
+            className={classes(
+              buttonClasses({ variant: "ghost", size: "sm" }),
+              "hidden gap-1 sm:inline-flex",
+            )}
+            href="https://rugix.org/docs/admin/"
             target="_blank"
             rel="noreferrer"
           >
-            Rugix
-            <ExternalLink size={15} />
+            Docs
+            <ArrowUpRight aria-hidden="true" size={14} />
           </a>
-          <button
-            className={iconButtonClass}
-            onClick={() => onThemeChange(theme === "dark" ? "light" : "dark")}
-            title={theme === "dark" ? "Use light mode" : "Use dark mode"}
-            aria-label={theme === "dark" ? "Use light mode" : "Use dark mode"}
+          <IconButton
+            size="sm"
+            label={theme === "dark" ? "Use light mode" : "Use dark mode"}
+            onClick={() => onThemeChange(nextTheme)}
           >
-            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-          <button
-            className={iconButtonClass}
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </IconButton>
+          <IconButton
+            size="sm"
+            label="Refresh device information"
             onClick={onRefresh}
-            title="Refresh"
-            aria-label="Refresh device information"
             disabled={refreshing}
           >
-            <RefreshCw size={17} className={refreshing ? "animate-spin" : undefined} />
-          </button>
+            <RefreshCw
+              size={15}
+              className={refreshing ? "animate-spin" : undefined}
+            />
+          </IconButton>
         </div>
       </div>
     </header>

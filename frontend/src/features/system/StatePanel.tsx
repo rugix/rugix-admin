@@ -1,10 +1,10 @@
-import { Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { api } from "../../generated";
-import { Badge } from "../../shared/components/Badge";
+import { Button } from "../../shared/components/Button";
+import { PendingState } from "../../shared/components/EmptyState";
 import { Notice } from "../../shared/components/Notice";
 import { Surface } from "../../shared/components/Surface";
-import { classes } from "../../shared/lib/classes";
-import { dangerButtonClass } from "../../shared/styles";
+import { StateStatus } from "./StateStatus";
 
 export function StatePanel({
   state,
@@ -22,92 +22,72 @@ export function StatePanel({
   return (
     <Surface
       title="State management"
+      bodyClassName="p-0"
       action={
         canFactoryReset ? (
-          <button
-            className={classes(dangerButtonClass, "h-8 px-2.5")}
+          <Button
+            size="sm"
+            className="text-danger"
             disabled={busy}
             onClick={onFactoryReset}
           >
-            <Trash2 aria-hidden="true" size={15} />
-            Reset
-          </button>
+            Factory reset
+          </Button>
         ) : undefined
       }
     >
       {state ? (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-foreground-muted">Status</span>
-            <StateBadge state={state} />
-          </div>
-          <InfoRow
-            label="Data partition"
-            value={
-              state.status === "Active"
-                ? (state.dataPartition ?? "none")
-                : "not available"
-            }
-          />
+        <>
+          <dl className="divide-y divide-divider">
+            <Property label="Status">
+              <StateStatus state={state} />
+            </Property>
+            <Property label="Data partition">
+              <span className="font-mono text-xs">
+                {state.status === "Active"
+                  ? (state.dataPartition ?? "None")
+                  : "Not available"}
+              </span>
+            </Property>
+          </dl>
           {state.status === "Error" && (
-            <Notice tone="danger">
-              {state.message ??
-                "Persistent state is unavailable because state management encountered an error."}
-            </Notice>
-          )}
-          {state.status === "Error" && state.ephemeral === true && (
-            <Notice tone="warning">
-              Rugix is using temporary in-memory state. Changes may not survive
-              a reboot.
-            </Notice>
+            <div className="space-y-2 border-t border-divider p-3">
+              <Notice tone="danger">
+                {state.message ??
+                  "Persistent state is unavailable because state management encountered an error."}
+              </Notice>
+              {state.ephemeral === true && (
+                <Notice tone="warning">
+                  Rugix is using temporary in-memory state. Changes may not
+                  survive a reboot.
+                </Notice>
+              )}
+            </div>
           )}
           {state.status === "Disabled" && (
-            <p className="text-sm text-foreground-muted">
+            <p className="border-t border-divider px-4 py-3 text-sm text-foreground-muted">
               Persistent state management is disabled.
             </p>
           )}
-        </div>
+        </>
       ) : (
-        <div className="text-sm text-foreground-muted">
-          {loading
-            ? "System information is loading."
-            : "System information is unavailable."}
-        </div>
+        <PendingState
+          label={
+            loading
+              ? "System information is loading."
+              : "System information is unavailable."
+          }
+        />
       )}
     </Surface>
   );
 }
 
-function StateBadge({ state }: { state: api.SystemStateInfo }) {
-  switch (state.status) {
-    case "Active":
-      return (
-        <Badge color="bg-success-surface text-success ring-success/30">
-          active
-        </Badge>
-      );
-    case "Disabled":
-      return (
-        <Badge color="bg-elevation-2 text-foreground-muted ring-divider">
-          disabled
-        </Badge>
-      );
-    case "Error":
-      return (
-        <Badge color="bg-danger-surface text-danger ring-danger/30">
-          error
-        </Badge>
-      );
-  }
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
+function Property({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <div className="text-xs font-semibold uppercase tracking-wide text-foreground-subtle">
-        {label}
-      </div>
-      <div className="mt-1 break-all font-mono text-sm">{value}</div>
+    <div className="flex h-11 items-center justify-between gap-4 px-4">
+      <dt className="text-sm text-foreground-muted">{label}</dt>
+      <dd className="min-w-0 truncate text-right">{children}</dd>
     </div>
   );
 }

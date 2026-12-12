@@ -1,39 +1,51 @@
-import { U64 } from "@sidex/types";
-import { Terminal } from "lucide-react";
 import type { jobs } from "../../generated";
 import { EmptyState } from "../../shared/components/EmptyState";
-import { Notice } from "../../shared/components/Notice";
-import { ProgressMeter } from "../../shared/components/ProgressMeter";
 import { Surface } from "../../shared/components/Surface";
-import { formatBytes } from "../../shared/lib/format";
-import { jobProgress, progressLabel } from "./jobEvents";
-import { JobFailureNotice } from "./JobFailureNotice";
-import { JobStatusBadge } from "./JobStatusBadge";
+import { JobNotices } from "./JobNotices";
+import { JobProgress } from "./JobProgress";
+import { JobStatus } from "./JobStatus";
 import type { JobLog } from "./types";
 
-export function JobLogSurface({ jobId, job, log }: { jobId?: string; job?: jobs.Job; log?: JobLog }) {
-  const progressPercent = jobProgress(log);
+export function JobLogSurface({
+  jobId,
+  job,
+  log,
+  className,
+}: {
+  jobId?: string;
+  job?: jobs.Job;
+  log?: JobLog;
+  className?: string;
+}) {
   return (
-    <Surface title="Job Log" icon={<Terminal size={18} />} action={job && <JobStatusBadge status={job.status} />}>
+    <Surface
+      className={className}
+      title="Job log"
+      action={job && <JobStatus status={job.status} />}
+      bodyClassName="p-0"
+    >
       {jobId ? (
-        <div className="space-y-4">
+        <div className="space-y-4 p-4">
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium">{job?.title ?? jobId}</div>
-            <div className="mt-1 truncate font-mono text-xs text-foreground-muted">{jobId}</div>
+            <div className="truncate text-sm font-medium">
+              {job?.title ?? jobId}
+            </div>
+            <div className="mt-0.5 truncate font-mono text-xs text-foreground-subtle">
+              {jobId}
+            </div>
           </div>
-          <JobFailureNotice status={job?.status} />
-          {log?.notices?.map((notice, index) => (
-            <Notice key={`${notice.title}:${index}`} title={notice.title} tone={notice.tone}>
-              {notice.message}
-            </Notice>
-          ))}
-          <ProgressMeter label={progressLabel(log)} percent={progressPercent} fallback={log?.uploadedBytes ? `${formatBytes(U64.toNumber(log.uploadedBytes))} uploaded` : undefined} />
-          <pre className="h-[min(58vh,560px)] overflow-auto rounded-md border border-divider bg-elevation-0 p-3 font-mono text-xs leading-5 text-foreground">
+          <JobNotices job={job} log={log} />
+          <JobProgress log={log} />
+          <pre className="max-h-[60vh] min-h-32 overflow-auto rounded-md border border-divider bg-sunken px-3 py-2.5 font-mono text-xs leading-5 text-foreground">
             {(log?.lines.length ? log.lines : ["No output."]).join("\n")}
           </pre>
         </div>
       ) : (
-        <EmptyState label="Select a job." />
+        <EmptyState
+          className="py-20"
+          title="No job selected"
+          description="Select a job to view its output."
+        />
       )}
     </Surface>
   );

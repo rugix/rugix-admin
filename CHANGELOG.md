@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Redesign the web interface. Rugix Admin now embeds the Inter and JetBrains
+  Mono fonts, which are licensed under the SIL Open Font License 1.1.
+- Remove the build version from the top bar. `rugix-admin --version` and
+  `GET /api/info` still report it.
 - API clients must send `X-Rugix-Admin: 1` with every POST and use UUIDs for
   client-supplied installation job IDs.
 - Add the `allowed-hosts` setting for access by DNS name. IP literals and
