@@ -4,13 +4,14 @@ The system tests run Rugix Admin on a real Rugix system. They bake an
 operating system image with Rugix Bakery that contains Rugix Admin and the
 privileged Rugix Ctrl daemon, boot it in a QEMU virtual machine (VM), and call
 the Rugix Admin API from inside the VM to install a system update, reboot into
-it, commit it, and manage an app's lifecycle. The tests use
-[Rugix Testkit](https://github.com/rugix/rugix-testkit), which documents the
-available fixtures.
+it, commit it, and manage an app's lifecycle. Another test disables the
+daemon's insecure mode and checks that only signed bundles install. The tests
+use [Rugix Testkit](https://github.com/rugix/rugix-testkit), which documents
+the available fixtures.
 
 ## Running the Tests
 
-The mise test task obtains QEMU, OVMF, and mtools
+The mise test task obtains QEMU, OVMF, mtools, and OpenSSL
 from the pinned Nix environment. Install Nix with flakes enabled, mise,
 and the repository's Python tools with `mise install`. The host must support
 Podman or Docker for Rugix Bakery's container builds.
