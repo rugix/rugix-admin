@@ -17,6 +17,17 @@
 - Remove the "Allow missing block index" install option and the
   `insecureAllowMissingBlockIndex` install parameter, which Rugix Ctrl no longer
   supports. Rugix Ctrl refuses payloads without a block index.
+- Refuse to run as root. As root, Rugix Ctrl performs operations itself, so the
+  daemon's policy would not apply. The provided service definitions already run
+  Rugix Admin under an unprivileged account.
+- Upload routes take the bundle as the raw request body with
+  `Content-Type: application/octet-stream` instead of a multipart form.
+- Remove the `rootCert` install parameter, which made Rugix Ctrl read a
+  caller-chosen file on the device.
+- Accept only bundle URLs that start with `http://` or `https://` in lowercase,
+  which Rugix Ctrl downloads instead of opening as a file.
+- Pass client-supplied values to Rugix Ctrl so that it never parses them as
+  options, for example, app names that start with a hyphen.
 
 ## 0.6.0 - 2026-11-02
 

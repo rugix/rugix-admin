@@ -7,7 +7,6 @@ export function installQuery(
 ) {
   return queryString({
     bundleHash: options.bundleHash,
-    rootCert: options.rootCert,
     insecureSkipBundleVerification: options.insecureSkipBundleVerification
       ? "true"
       : undefined,
@@ -26,17 +25,14 @@ export function installQuery(
 
 export function uploadBundle(
   url: string,
-  field: string,
   file: File,
   onProgress: (sent: number, total: number) => void,
 ): Promise<jobs.Job> {
-  const form = new FormData();
-  form.append(field, file);
-
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.setRequestHeader("X-Rugix-Admin", "1");
+    xhr.setRequestHeader("Content-Type", "application/octet-stream");
     xhr.responseType = "text";
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -89,7 +85,7 @@ export function uploadBundle(
       reject(new ApiRequestError(0, "upload-aborted", "upload was aborted"));
     xhr.ontimeout = () =>
       reject(new ApiRequestError(0, "upload-timeout", "upload timed out"));
-    xhr.send(form);
+    xhr.send(file);
   });
 }
 

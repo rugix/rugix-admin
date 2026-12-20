@@ -38,7 +38,7 @@ def test_invalid_upload_response_is_rejected(
         """async () => {
             const { uploadBundle } = await import('/src/shared/api/install.ts');
             try {
-                await uploadBundle('/api/contract-upload', 'bundle',
+                await uploadBundle('/api/contract-upload',
                     new File(['test'], 'test.rugixb'), () => {});
                 return 'accepted';
             } catch (error) {

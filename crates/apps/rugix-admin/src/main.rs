@@ -21,6 +21,7 @@ use axum::Server;
 use clap::Parser;
 use include_dir::include_dir;
 use include_dir::Dir;
+use reportify::bail;
 use reportify::Report;
 use reportify::ResultExt;
 use tracing::debug;
@@ -32,6 +33,7 @@ use tracing::Instrument;
 mod assets;
 mod config;
 mod ctrl;
+mod ctrl_args;
 mod error;
 mod handlers;
 mod jobs;
@@ -82,6 +84,12 @@ pub(crate) struct ServerState {
 async fn main() -> AdminResult<()> {
     reportify::install_pretty_panic_hook();
     let args = Args::parse();
+    // As root, `rugix-ctrl` performs operations itself instead of asking the daemon,
+    // so the daemon's policy would not apply to Rugix Admin's clients.
+    // SAFETY: `geteuid` has no preconditions and always succeeds.
+    if unsafe { libc::geteuid() } == 0 {
+        bail!("refusing to run as root, which would bypass the Rugix Ctrl daemon's policy");
+    }
     let config = config::load()?;
     let address = config::resolve_address(args.address, &config);
     let _guard = si_observability::Initializer::new("RUGIX")
@@ -373,6 +381,29 @@ mod tests {
                 .unwrap();
             let response = app.clone().oneshot(request).await.unwrap();
             assert_api_error(response, StatusCode::BAD_REQUEST, "invalid-job-id").await;
+        }
+    }
+
+    /// Verifies that uploads reject multipart forms before starting a job.
+    #[tokio::test]
+    async fn uploads_require_raw_bodies() {
+        let app = app(JobManager::default());
+        for path in [
+            "/api/system/update/8d71675f-c8c3-4a8a-8f7b-c8a772c76409",
+            "/api/apps/install/8d71675f-c8c3-4a8a-8f7b-c8a772c76409",
+        ] {
+            let request = post_request(path)
+                .header("X-Rugix-Admin", "1")
+                .header(header::CONTENT_TYPE, "multipart/form-data; boundary=x")
+                .body(Body::from("--x\r\n"))
+                .unwrap();
+            let response = app.clone().oneshot(request).await.unwrap();
+            assert_api_error(
+                response,
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "invalid-content-type",
+            )
+            .await;
         }
     }
 

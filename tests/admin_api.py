@@ -31,9 +31,18 @@ class AdminApi:
             command += ["-H", "Content-Type: application/json", "-d", json.dumps(body)]
         return self._request([*command, self._url(path)])
 
-    def upload(self, path: str, field: str, remote_file: str) -> Any:
-        """Post *remote_file* on the VM as a multipart form field."""
-        return self._request([*POST, "-F", f"{field}=@{remote_file}", self._url(path)])
+    def upload(self, path: str, remote_file: str) -> Any:
+        """Post *remote_file* on the VM as the raw request body."""
+        return self._request(
+            [
+                *POST,
+                "-H",
+                "Content-Type: application/octet-stream",
+                "--data-binary",
+                f"@{remote_file}",
+                self._url(path),
+            ]
+        )
 
     def post_disconnecting(self, path: str) -> None:
         """Send a request that drops the SSH connection, for example, a reboot."""

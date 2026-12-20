@@ -159,8 +159,8 @@ def main() -> int:
         )
         return 0
 
-    if len(args) == 3 and args[:2] == ["apps", "info"]:
-        write_json(app_info(args[2]))
+    if len(args) == 4 and args[:3] == ["apps", "info", "--"]:
+        write_json(app_info(args[3]))
         return 0
 
     if is_url_update_command(args):
@@ -176,13 +176,13 @@ def main() -> int:
         emit_compatibility_override(args, "app")
         return 0
 
-    if len(args) >= 3 and args[:2] == ["apps", "activate"]:
-        generation = next((value for value in args[3:] if value.isdigit()), "5")
+    if args[:2] == ["apps", "activate"] and "--" in args:
+        app, *generation = args[args.index("--") + 1 :]
         write_json(
             {
                 "event": "AppActivationResult",
-                "app": args[2],
-                "generation": int(generation),
+                "app": app,
+                "generation": int(generation[0]) if generation else 5,
                 "outcome": "activated",
             }
         )

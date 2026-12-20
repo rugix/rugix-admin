@@ -99,7 +99,6 @@ def test_manages_app_lifecycle(
     job_id = str(uuid.uuid4())
     admin.upload(
         f"/api/apps/install/{job_id}?insecureSkipBundleVerification=true",
-        "bundle",
         REMOTE_APP_BUNDLE,
     )
     admin.wait_for_job(job_id)

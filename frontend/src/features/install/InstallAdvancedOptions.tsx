@@ -14,7 +14,6 @@ type BundleSource = "file" | "url";
 
 type InstallOptionValues = {
   bundleHash: string;
-  rootCert: string;
   skipVerification: boolean;
   skipCompatibilityCheck: boolean;
   reboot: api.SystemInstallOptions["reboot"];
@@ -39,7 +38,6 @@ export function useInstallOptions({
 }) {
   const [values, setValues] = useState<InstallOptionValues>(() => ({
     bundleHash: "",
-    rootCert: "",
     skipVerification: dangerouslyInsecure,
     skipCompatibilityCheck: false,
     reboot: system && systemRebootEnabled ? "yes" : undefined,
@@ -73,7 +71,6 @@ export function useInstallOptions({
   );
   const options: api.SystemInstallOptions = {
     bundleHash: dangerouslyInsecure ? nonEmpty(values.bundleHash) : undefined,
-    rootCert: dangerouslyInsecure ? nonEmpty(values.rootCert) : undefined,
     insecureSkipBundleVerification: dangerouslyInsecure
       ? values.skipVerification
       : undefined,
@@ -135,11 +132,6 @@ export function InstallAdvancedOptions({
                 label="Bundle hash"
                 value={values.bundleHash}
                 onChange={(value) => update("bundleHash", value)}
-              />
-              <TextField
-                label="Root certificate"
-                value={values.rootCert}
-                onChange={(value) => update("rootCert", value)}
               />
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2">
