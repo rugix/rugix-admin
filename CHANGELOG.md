@@ -28,6 +28,9 @@
   which Rugix Ctrl downloads instead of opening as a file.
 - Pass client-supplied values to Rugix Ctrl so that it never parses them as
   options, for example, app names that start with a hyphen.
+- Update `serde_json` to 1.0.157 and `tokio` to 1.54.2, which fix
+  RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659, and
+  RUSTSEC-2026-0386.
 
 ## 0.6.0 - 2026-11-02
 

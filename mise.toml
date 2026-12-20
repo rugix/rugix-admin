@@ -9,6 +9,8 @@ pnpm = "11.9.0"
 python = "3.12"
 uv = "latest"
 "github:silitics/sidex" = { version = "0.4.1", exe = "sidex" }
+"cargo:cargo-deny" = "0.20.2"
+"github:google/osv-scanner" = { version = "2.4.0", exe = "osv-scanner" }
 "github:cross-rs/cross" = { version = "latest", exe = "cross", os = ["linux/x64"] }
 "github:CycloneDX/cyclonedx-rust-cargo" = { version = "latest", exe = "cargo-cyclonedx" }
 "github:CycloneDX/cyclonedx-cli" = { version = "latest", exe = "cyclonedx" }
@@ -32,8 +34,15 @@ description = "Format all Rust code."
 run = "cargo fmt"
 
 [tasks.check]
-description = "Run the same formatting, lint, frontend, and unit-test checks as CI."
-depends = ["check:fmt", "check:clippy", "check:frontend", "test:unit"]
+description = "Run the same formatting, lint, dependency, frontend, and unit-test checks as CI."
+depends = [
+    "check:fmt",
+    "check:clippy",
+    "check:deny",
+    "check:advisories",
+    "check:frontend",
+    "test:unit",
+]
 
 [tasks."check:fmt"]
 description = "Verify that every Rust file is formatted by Rustfmt."
@@ -43,6 +52,14 @@ run = "cargo fmt --check"
 shell = "nix develop \"{{config_root}}\" --command bash -euo pipefail -c"
 description = "Run Clippy with warnings denied."
 run = "cargo clippy --all-targets --all-features -- -D warnings"
+
+[tasks."check:deny"]
+description = "Check Rust dependency licenses, advisories, bans, and sources."
+run = "cargo deny check"
+
+[tasks."check:advisories"]
+description = "Check the Rust and frontend lockfiles against the OSV vulnerability database."
+run = "osv-scanner scan source --lockfile Cargo.lock --lockfile frontend/pnpm-lock.yaml"
 
 [tasks."check:frontend"]
 description = "Build the frontend and check its TypeScript types."

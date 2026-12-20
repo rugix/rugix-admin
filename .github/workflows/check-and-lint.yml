@@ -23,7 +23,7 @@ jobs:
       - name: Install Locked Tools
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        run: mise install --locked node pnpm github:silitics/sidex
+        run: mise install --locked node pnpm github:silitics/sidex cargo:cargo-deny github:google/osv-scanner
       - name: Check
         run: mise run --skip-tools check
 

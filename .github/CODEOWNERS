@@ -1,0 +1,24 @@
+# Code whose changes need a person's review because it implements the
+# protections described in SECURITY-MODEL.md.
+
+# The service: request checks, resource limits, and Rugix Ctrl invocations.
+/crates/apps/rugix-admin/ @koehlma
+
+# The NixOS module and the service account it defines.
+/nix/ @koehlma
+
+# Dependency declarations, advisory checks, tools, releases, and CI.
+Cargo.toml @koehlma
+Cargo.lock @koehlma
+/frontend/package.json @koehlma
+/frontend/pnpm-lock.yaml @koehlma
+/deny.toml @koehlma
+/mise.toml @koehlma
+/mise.lock @koehlma
+/flake.nix @koehlma
+/flake.lock @koehlma
+/scripts/ @koehlma
+/.github/ @koehlma
+
+# The security model.
+/SECURITY-MODEL.md @koehlma
