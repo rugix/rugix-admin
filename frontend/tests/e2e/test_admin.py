@@ -338,6 +338,7 @@ def test_url_install_works_without_crypto_random_uuid(
             "apps",
             "install",
             "--insecure-skip-bundle-verification",
+            "--",
             "https://apps.example.com/http-origin.rugixb",
         ],
     )
@@ -371,7 +372,6 @@ def test_secure_daemon_hides_warning_and_insecure_install_options(
     after_installation = page.get_by_label("After installation")
     expect(after_installation).to_be_visible()
     expect(after_installation).to_have_value("yes")
-    expect(page.get_by_label("Root certificate")).to_have_count(0)
     expect(page.get_by_label("Bundle hash")).to_have_count(0)
     expect(page.get_by_label("Skip bundle verification")).to_have_count(0)
     expect(page.get_by_label("Skip compatibility check")).to_have_count(0)
@@ -496,7 +496,6 @@ def test_uploads_system_update_through_browser_and_fake_rugix_ctrl(
     expect(page.get_by_text("update.rugixb")).to_be_visible()
     page.get_by_text("Advanced").click()
     page.get_by_label("Bundle hash").fill("system-hash")
-    page.get_by_label("Root certificate").fill("/etc/rugix/system-root.pem")
     page.get_by_label("After installation").select_option("yes")
     page.get_by_label("Skip bundle verification").check()
     page.get_by_label("Skip compatibility check", exact=True).check()
@@ -516,15 +515,11 @@ def test_uploads_system_update_through_browser_and_fake_rugix_ctrl(
         "install",
         "--insecure-skip-bundle-verification",
         "--skip-compatibility-check",
-        "--root-cert",
-        "/etc/rugix/system-root.pem",
-        "--bundle-hash",
-        "system-hash",
-        "--reboot",
-        "yes",
-        "--boot-group",
-        "b",
+        "--bundle-hash=system-hash",
+        "--reboot=yes",
+        "--boot-group=b",
         "--keep-overlay",
+        "--",
         "-",
     ]
 
@@ -547,7 +542,6 @@ def test_installs_system_update_from_url_through_browser_and_fake_rugix_ctrl(
     page.get_by_label("Update URL").fill("https://updates.example.com/update.rugixb")
     page.get_by_text("Advanced").click()
     page.get_by_label("Bundle hash").fill("url-system-hash")
-    page.get_by_label("Root certificate").fill("/etc/rugix/system-root.pem")
     page.get_by_label("After installation").select_option("deferred")
     page.get_by_label("Skip bundle verification").check()
     page.get_by_label("Skip compatibility check", exact=True).check()
@@ -571,19 +565,13 @@ def test_installs_system_update_from_url_through_browser_and_fake_rugix_ctrl(
         "install",
         "--insecure-skip-bundle-verification",
         "--skip-compatibility-check",
-        "--root-cert",
-        "/etc/rugix/system-root.pem",
-        "--bundle-hash",
-        "url-system-hash",
-        "--reboot",
-        "deferred",
+        "--bundle-hash=url-system-hash",
+        "--reboot=deferred",
         "--disable-range-queries",
-        "--http-max-retries",
-        "7",
-        "--http-retry-initial-backoff",
-        "2",
-        "--http-retry-max-backoff",
-        "40",
+        "--http-max-retries=7",
+        "--http-retry-initial-backoff=2",
+        "--http-retry-max-backoff=40",
+        "--",
         "https://updates.example.com/update.rugixb",
     ]
     wait_for_command(admin_server.fake_dir, expected_args)
@@ -611,7 +599,6 @@ def test_failed_app_upload_returns_job_instead_of_network_error(
     expect(page.get_by_text("app.rugixb")).to_be_visible()
     page.get_by_text("Advanced").click()
     page.get_by_label("Bundle hash").fill("app-hash")
-    page.get_by_label("Root certificate").fill("/etc/rugix/app-root.pem")
     expect(page.get_by_label("Skip bundle verification")).to_be_checked()
 
     page.get_by_role("button", name="Install", exact=True).click()
@@ -631,10 +618,8 @@ def test_failed_app_upload_returns_job_instead_of_network_error(
         "apps",
         "install",
         "--insecure-skip-bundle-verification",
-        "--root-cert",
-        "/etc/rugix/app-root.pem",
-        "--bundle-hash",
-        "app-hash",
+        "--bundle-hash=app-hash",
+        "--",
         "-",
     ]
 
@@ -671,14 +656,11 @@ def test_installs_app_from_url_and_runs_complete_lifecycle_actions(
             "install",
             "--insecure-skip-bundle-verification",
             "--skip-compatibility-check",
-            "--bundle-hash",
-            "app-url-hash",
-            "--http-max-retries",
-            "3",
-            "--http-retry-initial-backoff",
-            "2",
-            "--http-retry-max-backoff",
-            "10",
+            "--bundle-hash=app-url-hash",
+            "--http-max-retries=3",
+            "--http-retry-initial-backoff=2",
+            "--http-retry-max-backoff=10",
+            "--",
             "https://apps.example.com/custom-hmi.rugixb",
         ],
     )
@@ -717,11 +699,11 @@ def test_installs_app_from_url_and_runs_complete_lifecycle_actions(
     page.get_by_role("button", name="Garbage collect", exact=True).click()
     wait_for_command(
         admin_server.fake_dir,
-        ["apps", "gc", "custom-hmi", "--keep", "2"],
+        ["apps", "gc", "--keep=2", "--", "custom-hmi"],
     )
     expect(
         page.get_by_text(
-            "[stdout] fake rugix-ctrl ran: apps gc custom-hmi --keep 2",
+            "[stdout] fake rugix-ctrl ran: apps gc --keep=2 -- custom-hmi",
             exact=True,
         )
     ).to_be_visible()
@@ -739,9 +721,10 @@ def test_installs_app_from_url_and_runs_complete_lifecycle_actions(
         [
             "apps",
             "activate",
+            "--skip-compatibility-check",
+            "--",
             "custom-hmi",
             "4",
-            "--skip-compatibility-check",
         ],
     )
 
@@ -752,14 +735,14 @@ def test_installs_app_from_url_and_runs_complete_lifecycle_actions(
     deactivate_approval.get_by_role("button", name="Deactivate", exact=True).click()
     wait_for_command(
         admin_server.fake_dir,
-        ["apps", "deactivate", "custom-hmi", "--skip-compatibility-check"],
+        ["apps", "deactivate", "--skip-compatibility-check", "--", "custom-hmi"],
     )
 
     page.get_by_role("button", name="Garbage collect apps", exact=True).click()
     expect(page.get_by_role("dialog", name="Garbage collect apps")).to_be_visible()
     page.get_by_label("Previous generations to keep per app").fill("2")
     page.get_by_role("button", name="Garbage collect", exact=True).click()
-    wait_for_command(admin_server.fake_dir, ["apps", "gc", "--keep", "2"])
+    wait_for_command(admin_server.fake_dir, ["apps", "gc", "--keep=2"])
 
 
 def test_factory_reset_forwards_state_backup_options(
@@ -775,7 +758,7 @@ def test_factory_reset_forwards_state_backup_options(
 
     wait_for_command(
         admin_server.fake_dir,
-        ["state", "reset", "--backup", "--backup-name", "before-service"],
+        ["state", "reset", "--backup", "--backup-name=before-service"],
     )
 
 

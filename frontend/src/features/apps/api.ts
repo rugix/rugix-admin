@@ -43,7 +43,6 @@ export function uploadAppBundle(
 ) {
   return uploadBundle(
     `/api/apps/install/${encodeURIComponent(jobId)}${installQuery(options)}`,
-    "bundle",
     file,
     onProgress,
   );

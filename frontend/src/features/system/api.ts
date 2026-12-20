@@ -20,7 +20,6 @@ export function uploadSystemUpdate(
 ) {
   return uploadBundle(
     `/api/system/update/${encodeURIComponent(jobId)}${installQuery(options, options)}`,
-    "image",
     file,
     onProgress,
   );

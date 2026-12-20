@@ -2,6 +2,9 @@
 //!
 //! Sidex-generated types define the public request shapes used by these helpers.
 
+use axum::http::Uri;
+
+use crate::ctrl_args::CtrlArgs;
 use crate::error::ApiError;
 use crate::generated::api;
 use crate::ApiResult;
@@ -11,28 +14,24 @@ pub(crate) fn system_update_args(
     bundle: String,
     http_source: bool,
 ) -> ApiResult<Vec<String>> {
-    let mut args = vec!["update".to_owned(), "install".to_owned()];
+    let mut args = CtrlArgs::new(&["update", "install"]);
     apply_install_options(
         &mut args,
         query.bundle_hash.as_deref(),
-        query.root_cert.as_deref(),
         query.insecure_skip_bundle_verification,
         query.skip_compatibility_check,
     )?;
     if let Some(reboot) = query.reboot {
-        args.extend([
-            "--reboot".to_owned(),
-            system_reboot_mode(&reboot).to_owned(),
-        ]);
+        args.option("--reboot", system_reboot_mode(&reboot));
     }
     if let Some(boot_group) = query.boot_group {
-        args.extend([
-            "--boot-group".to_owned(),
+        args.option(
+            "--boot-group",
             required_non_empty("boot group", &boot_group)?,
-        ]);
+        );
     }
     if query.keep_overlay.unwrap_or(false) {
-        args.push("--keep-overlay".to_owned());
+        args.flag("--keep-overlay");
     }
     apply_http_options(
         &mut args,
@@ -42,8 +41,8 @@ pub(crate) fn system_update_args(
         query.http_retry_max_backoff,
         http_source,
     )?;
-    args.push(bundle);
-    Ok(args)
+    args.positional(bundle);
+    Ok(args.into_args())
 }
 
 pub(crate) fn app_install_args(
@@ -51,11 +50,10 @@ pub(crate) fn app_install_args(
     bundle: String,
     http_source: bool,
 ) -> ApiResult<Vec<String>> {
-    let mut args = vec!["apps".to_owned(), "install".to_owned()];
+    let mut args = CtrlArgs::new(&["apps", "install"]);
     apply_install_options(
         &mut args,
         query.bundle_hash.as_deref(),
-        query.root_cert.as_deref(),
         query.insecure_skip_bundle_verification,
         query.skip_compatibility_check,
     )?;
@@ -67,13 +65,13 @@ pub(crate) fn app_install_args(
         query.http_retry_max_backoff,
         http_source,
     )?;
-    args.push(bundle);
-    Ok(args)
+    args.positional(bundle);
+    Ok(args.into_args())
 }
 
-pub(crate) fn apply_compatibility_override(args: &mut Vec<String>, enabled: Option<bool>) {
+pub(crate) fn apply_compatibility_override(args: &mut CtrlArgs, enabled: Option<bool>) {
     if enabled.unwrap_or(false) {
-        args.push("--skip-compatibility-check".to_owned());
+        args.flag("--skip-compatibility-check");
     }
 }
 
@@ -119,41 +117,37 @@ pub(crate) fn required_non_empty_option(
     }
 }
 
+/// Checks that a bundle URL is one that Rugix Ctrl downloads.
 pub(crate) fn is_http_url(value: &str) -> bool {
-    let Ok(uri) = value.parse::<axum::http::Uri>() else {
-        return false;
-    };
-    matches!(uri.scheme_str(), Some("http" | "https")) && uri.authority().is_some()
+    // URI parsing accepts schemes in any case, but Rugix Ctrl opens anything that does
+    // not start with a lowercase `http://` or `https://` as a local file.
+    (value.starts_with("http://") || value.starts_with("https://"))
+        && value
+            .parse::<Uri>()
+            .is_ok_and(|uri| uri.authority().is_some())
 }
 
 fn apply_install_options(
-    args: &mut Vec<String>,
+    args: &mut CtrlArgs,
     bundle_hash: Option<&str>,
-    root_cert: Option<&str>,
     insecure_skip_bundle_verification: Option<bool>,
     skip_compatibility_check: Option<bool>,
 ) -> ApiResult<()> {
     if insecure_skip_bundle_verification.unwrap_or(false) {
-        args.push("--insecure-skip-bundle-verification".to_owned());
+        args.flag("--insecure-skip-bundle-verification");
     }
     apply_compatibility_override(args, skip_compatibility_check);
-    if let Some(root_cert) = root_cert {
-        args.extend([
-            "--root-cert".to_owned(),
-            required_non_empty("root certificate", root_cert)?,
-        ]);
-    }
     if let Some(bundle_hash) = bundle_hash {
-        args.extend([
-            "--bundle-hash".to_owned(),
+        args.option(
+            "--bundle-hash",
             required_non_empty("bundle hash", bundle_hash)?,
-        ]);
+        );
     }
     Ok(())
 }
 
 fn apply_http_options(
-    args: &mut Vec<String>,
+    args: &mut CtrlArgs,
     disable_range_queries: Option<bool>,
     max_retries: Option<u32>,
     initial_backoff: Option<u64>,
@@ -177,16 +171,16 @@ fn apply_http_options(
         ));
     }
     if disable_range_queries.unwrap_or(false) {
-        args.push("--disable-range-queries".to_owned());
+        args.flag("--disable-range-queries");
     }
     if let Some(value) = max_retries {
-        args.extend(["--http-max-retries".to_owned(), value.to_string()]);
+        args.option("--http-max-retries", value);
     }
     if let Some(value) = initial_backoff {
-        args.extend(["--http-retry-initial-backoff".to_owned(), value.to_string()]);
+        args.option("--http-retry-initial-backoff", value);
     }
     if let Some(value) = max_backoff {
-        args.extend(["--http-retry-max-backoff".to_owned(), value.to_string()]);
+        args.option("--http-retry-max-backoff", value);
     }
     Ok(())
 }
@@ -224,28 +218,39 @@ mod tests {
     /// Verifies that all daemon-gated install overrides reach Rugix Ctrl.
     #[test]
     fn forwards_install_options_for_daemon_authorization() {
-        let mut args = Vec::new();
+        let mut args = CtrlArgs::new(&[]);
 
-        apply_install_options(
-            &mut args,
-            Some("sha256:abc"),
-            Some("/etc/rugix/root.pem"),
-            Some(true),
-            Some(true),
-        )
-        .unwrap();
+        apply_install_options(&mut args, Some("sha256:abc"), Some(true), Some(true)).unwrap();
 
         assert_eq!(
-            args,
+            args.into_args(),
             [
                 "--insecure-skip-bundle-verification",
                 "--skip-compatibility-check",
-                "--root-cert",
-                "/etc/rugix/root.pem",
-                "--bundle-hash",
-                "sha256:abc",
+                "--bundle-hash=sha256:abc",
             ]
         );
+    }
+
+    /// Verifies that only URLs that Rugix Ctrl downloads are accepted.
+    #[test]
+    fn accepts_only_lowercase_http_urls() {
+        for url in [
+            "http://updates.example/a.rugixb",
+            "https://192.0.2.1:8080/a",
+        ] {
+            assert!(is_http_url(url), "{url}");
+        }
+        for url in [
+            "HTTP://updates.example/a.rugixb",
+            "Https://updates.example/a.rugixb",
+            "file:///etc/passwd",
+            "/etc/passwd",
+            "https:/etc/passwd",
+            "https://",
+        ] {
+            assert!(!is_http_url(url), "{url}");
+        }
     }
 
     /// Verifies that every system URL option is forwarded with its exact CLI spelling.
@@ -269,18 +274,14 @@ mod tests {
                 "update",
                 "install",
                 "--skip-compatibility-check",
-                "--reboot",
-                "deferred",
-                "--boot-group",
-                "b",
+                "--reboot=deferred",
+                "--boot-group=b",
                 "--keep-overlay",
                 "--disable-range-queries",
-                "--http-max-retries",
-                "8",
-                "--http-retry-initial-backoff",
-                "2",
-                "--http-retry-max-backoff",
-                "45",
+                "--http-max-retries=8",
+                "--http-retry-initial-backoff=2",
+                "--http-retry-max-backoff=45",
+                "--",
                 "https://updates.example/update.rugixb",
             ]
         );

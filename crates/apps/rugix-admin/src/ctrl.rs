@@ -3,15 +3,14 @@
 //! This module runs typed query commands, forwards bundle uploads, and translates
 //! machine-readable Rugix Ctrl events into Rugix Admin job events.
 
+use std::ffi::OsStr;
 use std::io;
 use std::process::Output;
 use std::process::Stdio;
 
-use axum::extract::multipart::Field;
-use axum::extract::Multipart;
+use axum::extract::BodyStream;
 use axum::http::StatusCode;
-use reportify::Report;
-use reportify::ResultExt;
+use futures::StreamExt;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use tokio::io::AsyncBufRead;
@@ -40,13 +39,6 @@ use crate::ApiResult;
 
 const MAX_LINE_BYTES: usize = 16 * 1024;
 static QUERY_SLOTS: Semaphore = Semaphore::const_new(8);
-
-reportify::new_whatever_type! {
-    /// Multipart upload processing error.
-    UploadError
-}
-
-type UploadResult<T> = Result<T, Report<UploadError>>;
 
 /// Rugix Ctrl command and the job metadata used to present it.
 #[derive(Debug, Clone)]
@@ -78,7 +70,7 @@ impl CommandSpec {
 }
 
 #[tracing::instrument(level = "debug", skip_all, fields(command = "rugix-ctrl"))]
-pub(crate) async fn run_json_command<T>(args: &[&str]) -> ApiResult<T>
+pub(crate) async fn run_json_command<T>(args: &[impl AsRef<OsStr>]) -> ApiResult<T>
 where
     T: DeserializeOwned,
 {
@@ -122,7 +114,7 @@ where
     }
 }
 
-async fn read_only_output(args: &[&str]) -> ApiResult<Output> {
+async fn read_only_output(args: &[impl AsRef<OsStr>]) -> ApiResult<Output> {
     let _permit = QUERY_SLOTS
         .acquire()
         .await
@@ -189,16 +181,9 @@ pub(crate) async fn run_upload_job(
     jobs: JobManager,
     job_id: String,
     args: Vec<String>,
-    multipart: Multipart,
-    file_field: &'static str,
+    body: BodyStream,
 ) -> ApiResult<jobs::Job> {
-    let task = tokio::spawn(stream_upload_job(
-        jobs.clone(),
-        job_id.clone(),
-        args,
-        multipart,
-        file_field,
-    ));
+    let task = tokio::spawn(stream_upload_job(jobs.clone(), job_id.clone(), args, body));
     match task.await {
         Ok(result) => result,
         Err(error) => {
@@ -215,15 +200,14 @@ pub(crate) async fn run_upload_job(
     }
 }
 
-#[tracing::instrument(level = "info", skip_all, fields(%job_id, %file_field))]
+#[tracing::instrument(level = "info", skip_all, fields(%job_id))]
 async fn stream_upload_job(
     jobs: JobManager,
     job_id: String,
     args: Vec<String>,
-    mut multipart: Multipart,
-    file_field: &'static str,
+    mut body: BodyStream,
 ) -> ApiResult<jobs::Job> {
-    info!(%job_id, %file_field, "starting upload job");
+    info!(%job_id, "starting upload job");
     jobs.set_status(&job_id, jobs::JobStatus::Running).await;
     let mut child = match Command::new("rugix-ctrl")
         .args(&args)
@@ -235,7 +219,7 @@ async fn stream_upload_job(
         Ok(child) => child,
         Err(err) => {
             error!(%job_id, error = %err, "failed to spawn rugix-ctrl for upload");
-            drain_upload_after_failure(&job_id, &mut multipart).await;
+            drain_upload_after_failure(&job_id, &mut body).await;
             return jobs
                 .fail(&job_id, format!("failed to spawn rugix-ctrl: {err}"), None)
                 .await;
@@ -261,7 +245,7 @@ async fn stream_upload_job(
 
     let Some(stdin) = child.stdin.take() else {
         error!(%job_id, "rugix-ctrl stdin is unavailable");
-        drain_upload_after_failure(&job_id, &mut multipart).await;
+        drain_upload_after_failure(&job_id, &mut body).await;
         wait_for_child(
             jobs.clone(),
             job_id.clone(),
@@ -277,84 +261,46 @@ async fn stream_upload_job(
     };
 
     let mut stdin = Some(stdin);
-    let mut found_file = false;
     let mut bytes_read = 0u64;
     let mut bytes_written = 0u64;
     let mut upload_error = None::<String>;
-    'fields: loop {
-        match multipart.next_field().await {
-            Ok(Some(mut field)) => {
-                let field_name = field.name().map(ToOwned::to_owned);
-                debug!(%job_id, field = ?field_name, "received multipart field");
-                if field_name.as_deref() != Some(file_field) {
-                    if let Err(err) = drain_field(&mut field).await {
-                        let message = format!("failed to drain multipart field: {err}");
-                        warn!(%job_id, field = ?field_name, %message);
-                        upload_error.get_or_insert(message);
-                        break 'fields;
-                    }
-                    continue;
-                }
-                found_file = true;
-                loop {
-                    match field.chunk().await {
-                        Ok(Some(chunk)) => {
-                            bytes_read += chunk.len() as u64;
-                            if let Some(child_stdin) = stdin.as_mut() {
-                                if let Err(err) = child_stdin.write_all(&chunk).await {
-                                    let message =
-                                        format!("failed to stream upload to rugix-ctrl: {err}");
-                                    warn!(
-                                        %job_id,
-                                        bytes_read,
-                                        bytes_written,
-                                        %message,
-                                        "rugix-ctrl stopped accepting upload data"
-                                    );
-                                    upload_error.get_or_insert(message);
-                                    stdin.take();
-                                } else {
-                                    bytes_written += chunk.len() as u64;
-                                    jobs.emit_upload_progress(&job_id, bytes_written).await;
-                                }
-                            }
-                        }
-                        Ok(None) => break,
-                        Err(err) => {
-                            let message = format!("failed to read upload stream: {err}");
-                            warn!(
-                                %job_id,
-                                bytes_read,
-                                bytes_written,
-                                %message,
-                                "failed reading upload stream"
-                            );
-                            upload_error.get_or_insert(message);
-                            stdin.take();
-                            break 'fields;
-                        }
-                    }
-                }
-            }
-            Ok(None) => break,
+    while let Some(chunk) = body.next().await {
+        let chunk = match chunk {
+            Ok(chunk) => chunk,
             Err(err) => {
-                let message = format!("invalid multipart upload: {err}");
+                let message = format!("failed to read upload stream: {err}");
                 warn!(
                     %job_id,
                     bytes_read,
                     bytes_written,
                     %message,
-                    "failed reading multipart upload"
+                    "failed reading upload stream"
                 );
                 upload_error.get_or_insert(message);
-                stdin.take();
                 break;
             }
+        };
+        bytes_read += chunk.len() as u64;
+        // After Rugix Ctrl stops reading, the rest of the body is drained so that the
+        // client receives the job instead of a connection reset.
+        let Some(child_stdin) = stdin.as_mut() else {
+            continue;
+        };
+        if let Err(err) = child_stdin.write_all(&chunk).await {
+            let message = format!("failed to stream upload to rugix-ctrl: {err}");
+            warn!(
+                %job_id,
+                bytes_read,
+                bytes_written,
+                %message,
+                "rugix-ctrl stopped accepting upload data"
+            );
+            upload_error.get_or_insert(message);
+            stdin.take();
+        } else {
+            bytes_written += chunk.len() as u64;
+            jobs.emit_upload_progress(&job_id, bytes_written).await;
         }
-    }
-
-    if !found_file {
-        upload_error.get_or_insert_with(|| format!("missing `{file_field}` file field"));
     }
 
     drop(stdin);
@@ -562,39 +508,19 @@ fn parse_ctrl_event(line: &str) -> Result<CtrlEvent, serde_json::Error> {
     serde_json::from_str(line)
 }
 
-async fn drain_upload_after_failure(job_id: &str, multipart: &mut Multipart) {
-    match drain_multipart(multipart).await {
-        Ok(bytes) => {
-            debug!(%job_id, bytes, "drained upload body after early failure");
-        }
-        Err(err) => {
-            warn!(%job_id, error = %err, "failed to drain upload body after early failure");
-        }
-    }
-}
-
-async fn drain_multipart(multipart: &mut Multipart) -> UploadResult<u64> {
+/// Reads the rest of an upload so that the client receives the failed job.
+async fn drain_upload_after_failure(job_id: &str, body: &mut BodyStream) {
     let mut bytes = 0u64;
-    while let Some(mut field) = multipart
-        .next_field()
-        .await
-        .whatever("failed to read multipart field")?
-    {
-        bytes += drain_field(&mut field).await?;
+    while let Some(chunk) = body.next().await {
+        match chunk {
+            Ok(chunk) => bytes += chunk.len() as u64,
+            Err(err) => {
+                warn!(%job_id, error = %err, "failed to drain upload body after early failure");
+                return;
+            }
+        }
     }
-    Ok(bytes)
-}
-
-async fn drain_field(field: &mut Field<'_>) -> UploadResult<u64> {
-    let mut bytes = 0u64;
-    while let Some(chunk) = field
-        .chunk()
-        .await
-        .whatever("failed to read multipart field data")?
-    {
-        bytes += chunk.len() as u64;
-    }
-    Ok(bytes)
+    debug!(%job_id, bytes, "drained upload body after early failure");
 }
 
 #[derive(Debug, Deserialize)]

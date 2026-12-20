@@ -120,8 +120,6 @@ variant SystemRebootMode {
 record SystemInstallOptions {
     /// Expected bundle hash override.
     bundle_hash?: string,
-    /// Root certificate path override.
-    root_cert?: string,
     /// Whether to permit an unsigned bundle.
     insecure_skip_bundle_verification?: bool,
     /// Whether to bypass component compatibility checks.
@@ -146,8 +144,6 @@ record SystemInstallOptions {
 record AppInstallOptions {
     /// Expected bundle hash override.
     bundle_hash?: string,
-    /// Root certificate path override.
-    root_cert?: string,
     /// Whether to permit an unsigned bundle.
     insecure_skip_bundle_verification?: bool,
     /// Whether to bypass component compatibility checks.

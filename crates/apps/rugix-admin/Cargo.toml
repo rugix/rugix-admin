@@ -10,12 +10,13 @@ repository.workspace = true
 version.workspace = true
 
 [dependencies]
-axum = { workspace = true, features = ["multipart"] }
+axum.workspace = true
 clap = { workspace = true, features = ["derive"] }
 futures.workspace = true
 include_dir.workspace = true
 indexmap = { workspace = true, features = ["serde"] }
 jiff = { workspace = true, features = ["serde"] }
+libc.workspace = true
 mime_guess.workspace = true
 reportify.workspace = true
 serde = { workspace = true, features = ["derive"] }

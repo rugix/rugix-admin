@@ -4,15 +4,16 @@
 
 use std::convert::Infallible;
 
-use axum::extract::multipart::MultipartRejection;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::rejection::PathRejection;
 use axum::extract::rejection::QueryRejection;
-use axum::extract::Multipart;
+use axum::extract::BodyStream;
 use axum::extract::Path;
 use axum::extract::Query;
 use axum::extract::State;
+use axum::http::header;
 use axum::http::HeaderMap;
+use axum::http::StatusCode;
 use axum::response::sse::Event;
 use axum::response::sse::KeepAlive;
 use axum::response::sse::Sse;
@@ -29,6 +30,7 @@ use crate::ctrl::run_json_command;
 use crate::ctrl::run_upload_job;
 use crate::ctrl::spawn_command_job;
 use crate::ctrl::CommandSpec;
+use crate::ctrl_args::CtrlArgs;
 use crate::error::ApiError;
 use crate::generated::api;
 use crate::generated::apps;
@@ -75,11 +77,12 @@ pub(crate) async fn upload_system_update(
     State(state): State<ServerState>,
     Path(job_id): Path<String>,
     query: Result<Query<api::SystemInstallOptions>, QueryRejection>,
-    multipart: Result<Multipart, MultipartRejection>,
+    headers: HeaderMap,
+    body: BodyStream,
 ) -> ApiResult<Json<api::JobResponse>> {
     validate_job_id(&job_id)?;
     let Query(query) = query.map_err(invalid_query)?;
-    let multipart = multipart.map_err(invalid_multipart)?;
+    require_octet_stream(&headers)?;
     let args = system_update_args(query, "-".to_owned(), false)?;
 
     state
@@ -91,7 +94,7 @@ pub(crate) async fn upload_system_update(
             None,
         )
         .await?;
-    let job = run_upload_job(state.jobs, job_id, args, multipart, "image").await?;
+    let job = run_upload_job(state.jobs, job_id, args, body).await?;
     Ok(Json(api::JobResponse::new(job)))
 }
 
@@ -147,11 +150,11 @@ pub(crate) async fn system_action(
     }
     let spec = match action {
         api::SystemAction::FactoryReset => {
-            let mut args = vec!["state".to_owned(), "reset".to_owned()];
+            let mut args = CtrlArgs::new(&["state", "reset"]);
             if query.backup.unwrap_or(false) {
-                args.push("--backup".to_owned());
+                args.flag("--backup");
                 if let Some(name) = backup_name {
-                    args.extend(["--backup-name".to_owned(), name]);
+                    args.option("--backup-name", name);
                 }
             } else if backup_name.is_some() {
                 return Err(ApiError::bad_request(
@@ -163,7 +166,7 @@ pub(crate) async fn system_action(
                 "Factory reset",
                 crate::generated::jobs::JobKind::SystemAction,
                 None,
-                args,
+                args.into_args(),
             )
         }
         api::SystemAction::Commit => CommandSpec::new(
@@ -228,11 +231,12 @@ pub(crate) async fn upload_app_bundle(
     State(state): State<ServerState>,
     Path(job_id): Path<String>,
     query: Result<Query<api::AppInstallOptions>, QueryRejection>,
-    multipart: Result<Multipart, MultipartRejection>,
+    headers: HeaderMap,
+    body: BodyStream,
 ) -> ApiResult<Json<api::JobResponse>> {
     validate_job_id(&job_id)?;
     let Query(query) = query.map_err(invalid_query)?;
-    let multipart = multipart.map_err(invalid_multipart)?;
+    require_octet_stream(&headers)?;
     let args = app_install_args(query, "-".to_owned(), false)?;
 
     state
@@ -244,7 +248,7 @@ pub(crate) async fn upload_app_bundle(
             None,
         )
         .await?;
-    let job = run_upload_job(state.jobs, job_id, args, multipart, "bundle").await?;
+    let job = run_upload_job(state.jobs, job_id, args, body).await?;
     Ok(Json(api::JobResponse::new(job)))
 }
 
@@ -279,7 +283,9 @@ pub(crate) async fn install_app_bundle_from_url(
 }
 
 pub(crate) async fn app_info(Path(app): Path<String>) -> ApiResult<Json<api::AppInfoResponse>> {
-    let info = run_json_command(&["apps", "info", &app]).await?;
+    let mut args = CtrlArgs::new(&["apps", "info"]);
+    args.positional(app);
+    let info = run_json_command(&args.into_args()).await?;
     Ok(Json(info))
 }
 
@@ -290,8 +296,8 @@ pub(crate) async fn app_action(
 ) -> ApiResult<Json<api::JobResponse>> {
     let Path((app, action)) = path.map_err(invalid_path)?;
     let Query(query) = query.map_err(invalid_query)?;
-    let mut args = vec!["apps".to_owned()];
     let title;
+    let mut args;
     let api::AppActionOptions {
         generation,
         keep,
@@ -301,38 +307,35 @@ pub(crate) async fn app_action(
         api::AppAction::Start => {
             reject_unused_app_action_options(generation, keep, skip_compatibility_check)?;
             title = format!("Start {app}");
-            args.extend(["start".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "start"]);
         }
         api::AppAction::Stop => {
             reject_unused_app_action_options(generation, keep, skip_compatibility_check)?;
             title = format!("Stop {app}");
-            args.extend(["stop".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "stop"]);
         }
         api::AppAction::Activate => {
             reject_keep_option(keep)?;
             title = format!("Activate {app}");
-            args.extend(["activate".to_owned(), app.clone()]);
-            if let Some(generation) = generation {
-                args.push(generation.to_string());
-            }
+            args = CtrlArgs::new(&["apps", "activate"]);
             apply_compatibility_override(&mut args, skip_compatibility_check);
         }
         api::AppAction::Deactivate => {
             reject_generation_and_keep_options(generation, keep)?;
             title = format!("Deactivate {app}");
-            args.extend(["deactivate".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "deactivate"]);
             apply_compatibility_override(&mut args, skip_compatibility_check);
         }
         api::AppAction::Rollback => {
             reject_generation_and_keep_options(generation, keep)?;
             title = format!("Rollback {app}");
-            args.extend(["rollback".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "rollback"]);
             apply_compatibility_override(&mut args, skip_compatibility_check);
         }
         api::AppAction::Remove => {
             reject_generation_and_keep_options(generation, keep)?;
             title = format!("Remove {app}");
-            args.extend(["remove".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "remove"]);
             apply_compatibility_override(&mut args, skip_compatibility_check);
         }
         api::AppAction::Gc => {
@@ -340,11 +343,16 @@ pub(crate) async fn app_action(
                 return Err(invalid_action_options());
             }
             title = format!("Garbage collect {app}");
-            args.extend(["gc".to_owned(), app.clone()]);
+            args = CtrlArgs::new(&["apps", "gc"]);
             if let Some(keep) = keep {
-                args.extend(["--keep".to_owned(), keep.to_string()]);
+                args.option("--keep", keep);
             }
         }
+    }
+    args.positional(app.clone());
+    // Rejected above for every action except activation.
+    if let Some(generation) = generation {
+        args.positional(generation.to_string());
     }
     let job = state
         .jobs
@@ -355,7 +363,7 @@ pub(crate) async fn app_action(
             Some(app),
         )
         .await?;
-    spawn_command_job(state.jobs.clone(), job.id.clone().into(), args);
+    spawn_command_job(state.jobs.clone(), job.id.clone().into(), args.into_args());
     Ok(Json(api::JobResponse::new(job)))
 }
 
@@ -364,9 +372,9 @@ pub(crate) async fn garbage_collect_apps(
     query: Result<Query<api::AppGarbageCollectionOptions>, QueryRejection>,
 ) -> ApiResult<Json<api::JobResponse>> {
     let Query(query) = query.map_err(invalid_query)?;
-    let mut args = vec!["apps".to_owned(), "gc".to_owned()];
+    let mut args = CtrlArgs::new(&["apps", "gc"]);
     if let Some(keep) = query.keep {
-        args.extend(["--keep".to_owned(), keep.to_string()]);
+        args.option("--keep", keep);
     }
     let job = state
         .jobs
@@ -377,7 +385,7 @@ pub(crate) async fn garbage_collect_apps(
             None,
         )
         .await?;
-    spawn_command_job(state.jobs.clone(), job.id.clone().into(), args);
+    spawn_command_job(state.jobs.clone(), job.id.clone().into(), args.into_args());
     Ok(Json(api::JobResponse::new(job)))
 }
 
@@ -439,6 +447,22 @@ pub(crate) async fn server_events(
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
+/// Rejects uploads that do not carry the bundle as the raw request body.
+fn require_octet_stream(headers: &HeaderMap) -> ApiResult<()> {
+    if headers
+        .get(header::CONTENT_TYPE)
+        .map(|value| value.as_bytes())
+        != Some(b"application/octet-stream")
+    {
+        return Err(ApiError::request_rejection(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "invalid-content-type",
+            "uploads must send the bundle as an `application/octet-stream` body",
+        ));
+    }
+    Ok(())
+}
+
 fn validate_job_id(job_id: &str) -> ApiResult<()> {
     Uuid::parse_str(job_id)
         .map(|_| ())
@@ -466,14 +490,6 @@ fn invalid_json(error: JsonRejection) -> ApiError {
         error.status(),
         "invalid-json",
         format!("invalid JSON request: {error}"),
-    )
-}
-
-fn invalid_multipart(error: MultipartRejection) -> ApiError {
-    ApiError::request_rejection(
-        error.status(),
-        "invalid-multipart",
-        format!("invalid multipart upload: {error}"),
     )
 }
 
