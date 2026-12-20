@@ -122,7 +122,9 @@ device needs.
 See the [secure deployment guidance](https://rugix.org/docs/admin/security/) for
 Rugix Admin and the
 [privileged daemon reference](https://rugix.org/docs/ctrl/reference/privileged-daemon/)
-for the authoritative Rugix Ctrl policy documentation.
+for the authoritative Rugix Ctrl policy documentation. The
+[security model](SECURITY-MODEL.md) describes what Rugix Admin protects,
+against whom, and where its protection ends.
 
 ## Development
 
