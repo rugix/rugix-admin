@@ -31,6 +31,9 @@
 - Update `serde_json` to 1.0.157 and `tokio` to 1.54.2, which fix
   RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659, and
   RUSTSEC-2026-0386.
+- The Nix flake builds with NixOS 26.11 and the current Rugix, and fetches the
+  frontend dependencies with version 5 of the pnpm fetcher, which 26.11
+  requires for pnpm 11.
 
 ## 0.6.0 - 2026-11-02
 
