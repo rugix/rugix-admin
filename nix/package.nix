@@ -30,8 +30,8 @@ rustPlatform.buildRustPackage {
     inherit version;
     src = "${source}/frontend";
     pnpm = pnpm_11;
-    fetcherVersion = 3;
-    hash = "sha256-mt/265N922qwbAar/Y08JSXjiInumoF/TIfjJgmEDJ4=";
+    fetcherVersion = 5;
+    hash = "sha256-PM1H/DeLCbXXUPheXa7/iHAMVhCuQ6aBia6eBNfzPi8=";
   };
 
   nativeBuildInputs = [

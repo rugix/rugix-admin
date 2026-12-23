@@ -38,16 +38,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1788690626,
-        "narHash": "sha256-+v4I4LawmRD/mVxO7QIAerRrCkElp3YImzWkkUnvOTg=",
+        "lastModified": 1797719385,
+        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c25784012c9982bca5b3e0de87e90bbdac8927d3",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -67,16 +67,15 @@
         ]
       },
       "locked": {
-        "lastModified": 1793635232,
-        "narHash": "sha256-TVkeX4waKRUFMTJgsY32TGlJYyJgpUd1Oc/CI+i+Wdc=",
+        "lastModified": 1797846130,
+        "narHash": "sha256-neTVs6mm96yNquUPXVA+LN5kxTqn2CI3BvemCiQnY5I=",
         "owner": "rugix",
         "repo": "rugix",
-        "rev": "6d7fc277919b0048893c80d7e1e6e488ddc7b27b",
+        "rev": "7ca36c98b8e25b8b1303b6f5f8540e552562bcc4",
         "type": "github"
       },
       "original": {
         "owner": "rugix",
-        "ref": "v1.4.0",
         "repo": "rugix",
         "type": "github"
       }

@@ -2,8 +2,8 @@
   description = "Rugix Admin local device management interface";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    rugix.url = "github:rugix/rugix/v1.4.0";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    rugix.url = "github:rugix/rugix";
     rugix.inputs.nixpkgs.follows = "nixpkgs";
     # Keep the frontend generator aligned with the Sidex revision in Cargo.lock.
     sidex.url = "github:silitics/sidex/v0.4.1";
