@@ -67,17 +67,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797811452,
+        "lastModified": 1797846130,
         "narHash": "sha256-neTVs6mm96yNquUPXVA+LN5kxTqn2CI3BvemCiQnY5I=",
         "owner": "rugix",
         "repo": "rugix",
-        "rev": "56e0a123d468f7b64f41a4d1344a65ef0683467d",
+        "rev": "7ca36c98b8e25b8b1303b6f5f8540e552562bcc4",
         "type": "github"
       },
       "original": {
         "owner": "rugix",
         "repo": "rugix",
-        "rev": "56e0a123d468f7b64f41a4d1344a65ef0683467d",
         "type": "github"
       }
     },

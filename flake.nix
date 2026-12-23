@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    rugix.url = "github:rugix/rugix/56e0a123d468f7b64f41a4d1344a65ef0683467d";
+    rugix.url = "github:rugix/rugix";
     rugix.inputs.nixpkgs.follows = "nixpkgs";
     # Keep the frontend generator aligned with the Sidex revision in Cargo.lock.
     sidex.url = "github:silitics/sidex/v0.4.1";
