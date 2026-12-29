@@ -18,7 +18,9 @@ use axum::routing::get;
 use axum::routing::post;
 use axum::Router;
 use axum::Server;
+use clap::CommandFactory;
 use clap::Parser;
+use clap_complete::Generator;
 use include_dir::include_dir;
 use include_dir::Dir;
 use reportify::bail;
@@ -67,11 +69,24 @@ type AdminResult<T> = Result<T, Report<AdminError>>;
 #[derive(Debug, Clone, Parser)]
 #[command(version = RUGIX_ADMIN_VERSION)]
 struct Args {
+    #[command(subcommand)]
+    command: Option<Command>,
     /// The address to bind to (overrides /etc/rugix/admin.toml).
     #[clap(long)]
     address: Option<SocketAddr>,
     #[clap(flatten)]
     logging: si_observability::clap4::LoggingArgs,
+}
+
+#[derive(Debug, Clone, clap::Subcommand)]
+enum Command {
+    /// Print a shell completion script to standard output.
+    ///
+    /// Bash, Fish and Zsh are supported. Other generators are best effort.
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
 }
 
 /// Shared state available to every HTTP handler.
@@ -84,6 +99,14 @@ pub(crate) struct ServerState {
 async fn main() -> AdminResult<()> {
     reportify::install_pretty_panic_hook();
     let args = Args::parse();
+    if let Some(Command::Completions { shell }) = args.command {
+        let mut command = Args::command().bin_name("rugix-admin");
+        command.build();
+        return shell
+            .try_generate(&command, &mut std::io::stdout().lock())
+            .whatever("failed to write shell completions");
+    }
+
     // As root, `rugix-ctrl` performs operations itself instead of asking the daemon,
     // so the daemon's policy would not apply to Rugix Admin's clients.
     // SAFETY: `geteuid` has no preconditions and always succeeds.

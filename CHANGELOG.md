@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add Bash, Fish and Zsh completions for `rugix-admin`.
 - Redesign the web interface. Rugix Admin now embeds the Inter and JetBrains
   Mono fonts, which are licensed under the SIL Open Font License 1.1.
 - Remove the build version from the top bar. `rugix-admin --version` and

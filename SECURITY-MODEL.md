@@ -166,9 +166,13 @@ operations that its API defines, and only as far as the Rugix Ctrl daemon
 allows its clients. This addresses [T1](#t1) and [T2](#t2).
 
 **How it holds.** Rugix Admin runs under an unprivileged service account whose
-only privilege is membership in the daemon's socket group. It refuses to run
-as root, where `rugix-ctrl` would perform operations itself instead of
-forwarding them to the daemon. It runs `rugix-ctrl` directly, without a shell,
+only privilege is membership in the daemon's socket group. It refuses to
+start the HTTP service as root, where `rugix-ctrl` would perform operations
+itself instead of forwarding them to the daemon. Like `--help`,
+`rugix-admin completions` prints built-in information and exits before the
+service checks its user ID, reads configuration or opens a listening socket.
+
+The service runs `rugix-ctrl` directly, without a shell,
 with each value as a separate argument. Client-supplied positional arguments,
 such as app names and URLs, follow `--`, and client-supplied option values,
 such as a boot group, are passed in `--option=value` form, so Rugix Ctrl
@@ -301,7 +305,7 @@ the product.
 | --- | --- | --- |
 | Listen address | `127.0.0.1:7492` | `address` in `admin.toml` |
 | Accepted host names | IP literals and `localhost` | `allowed-hosts` in `admin.toml` |
-| Running as root | Refused | Not configurable |
+| Running the HTTP service as root | Refused | Not configurable |
 | Overrides of Rugix Ctrl's checks | Refused by the daemon | `dangerously-insecure` in `daemon.toml` |
 | Optional daemon operations | Disabled by the daemon | Feature flags in `daemon.toml` |
 
