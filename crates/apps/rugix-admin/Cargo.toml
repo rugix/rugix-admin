@@ -12,6 +12,7 @@ version.workspace = true
 [dependencies]
 axum.workspace = true
 clap = { workspace = true, features = ["derive"] }
+clap_complete.workspace = true
 futures.workspace = true
 include_dir.workspace = true
 indexmap = { workspace = true, features = ["serde"] }

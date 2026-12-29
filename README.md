@@ -96,6 +96,14 @@ Rugix Ctrl releases use an incompatible application inspection format.
 The service listens on `127.0.0.1:7492` by default. Configure a trusted listen
 address before accessing it from another machine.
 
+## Shell Completion
+
+For example, to enable completion in the current Bash session, run
+`source <(rugix-admin completions bash)`. The release also includes
+`rugix-admin.bash`, `rugix-admin.fish` and `rugix-admin.zsh`.
+See [Shell Completion](https://rugix.org/docs/admin/installation#shell-completion)
+for installation instructions.
+
 ## Configuration
 
 Rugix Admin optionally reads `/etc/rugix/admin.toml` at startup. For example:
